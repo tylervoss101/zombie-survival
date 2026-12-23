@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zombie Survival: Last Truck Out</title>
+<meta name="claude:search" content="A choose-your-own-adventure zombie survival game. You wake in a forest at 9 pm and must reach the last truck by 6 am: search illustrated night scenes by flashlight, make timed choices, play short shooting, sneaking and fighting scenes, and collect 22 endings. Dark poster-style art with animated zombies. Also: interactive fiction, branching story, point and click horror comedy.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Londrina+Solid:wght@400;900&display=swap">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<main id="game" class="title">
+  <header id="hud" hidden>
+    <div class="time"><b id="clock">9:00 pm</b><div id="night" aria-hidden="true"><i></i></div><span id="due"></span></div>
+    <div class="stat"><span>Health</span><div id="hp" role="img"></div></div>
+    <div class="stat"><span>Infection</span><b id="inf">0%</b></div>
+    <div class="stat"><span>Noise</span><div id="noise" role="img"></div></div>
+    <button id="mute" class="plain" aria-pressed="false">Sound on</button>
+    <button id="menu" class="plain">Menu</button>
+  </header>
+  <section id="stage" aria-label="Scene">
+    <canvas id="scene"></canvas>
+    <div id="spots"></div>
+    <h1 id="logo">Zombie Survival<small>Last truck out</small></h1>
+  </section>
+  <section id="panel">
+    <div id="fuse" hidden><i></i></div>
+    <div id="story" aria-live="polite"></div>
+    <div id="controls"></div>
+    <div id="bag" hidden></div>
+  </section>
+</main>
+<script src="js/core.js"></script>
+<script src="js/story.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/games.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
