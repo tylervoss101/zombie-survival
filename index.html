@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zombie Survival: Last Truck Out</title>
-<meta name="claude:search" content="A funny side-scrolling pixel art zombie survival game with a five-night branching story. You are Robin Pike, an insurance loss adjuster looking for your brother: run a camp by day (food, wall, truck, crafting), go out at night with companions who can die, fight zombies and bosses, find clues and reach one of 19 endings. Also: choose-your-own-adventure, retro 2D action, horror comedy, base building, sprite art.">
+<meta name="claude:search" content="A side-scrolling pixel art zombie survival game with a branching story. You wake in a forest at 9 pm and must reach the last truck by 6 am: walk between rooms, search houses, a bus and a cave, fight zombies with a machete or shotgun, sneak, climb and talk to survivors, and collect 22 endings. Also: choose-your-own-adventure, retro 2D platform-style horror comedy, sprite art.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="css/game.css">
 </head>
@@ -14,16 +14,10 @@
   <header id="hud" hidden>
     <div id="hp" role="img"></div>
     <div class="time"><b id="clock">9:00 pm</b><div id="night" aria-hidden="true"><i></i><i class="ico ui walker"></i><i class="ico ui goal"></i></div></div>
-    <div id="camp" hidden></div><div id="pals" hidden></div>
     <div class="stat" hidden>Infection <b id="inf">0%</b></div>
     <div class="stat" hidden>Noise <div id="noise" role="img"></div></div>
-    <div class="tools"><button id="arm">Fists</button><button id="throw" hidden></button><button id="ink" class="ink" hidden><i></i><span>Denied</span></button><button id="open">Pockets</button><button id="mute" aria-pressed="false">Sound on</button><button id="quit">Menu</button></div>
+    <div class="tools"><button id="arm">Fists</button><button id="open">Pockets</button><button id="mute" aria-pressed="false">Sound on</button><button id="quit">Menu</button></div>
   </header>
-  <div id="boss" hidden><b></b><div><i></i></div></div>
-  <div id="combo" aria-hidden="true" hidden><b></b><span></span></div>
-  <div id="pops" aria-hidden="true"></div>
-  <div id="stamp" aria-hidden="true" hidden>DENIED</div>
-  <p id="bark" aria-hidden="true" hidden></p>
   <p id="toast" role="status" hidden></p>
   <section id="talk" aria-live="polite" hidden>
     <div id="fuse" hidden><i></i></div>
@@ -37,13 +31,11 @@
   <section id="over" hidden></section>
   <div id="pad">
     <button data-k="left" aria-label="Left"><i class="l"></i></button><button data-k="down" aria-label="Crouch"><i class="d"></i></button><button data-k="right" aria-label="Right"><i class="r"></i></button>
-    <span></span>
-    <div class="acts"><button data-k="stamp" class="ink"><i></i><span>Denied</span></button><button data-k="light" aria-label="Dazzle with your light">Light</button><button data-k="dodge" aria-label="Dodge">Dodge</button><button data-k="hit" aria-label="Attack">Hit</button></div>
+    <span></span><button data-k="light" aria-label="Dazzle with your light">Light</button><button data-k="hit" aria-label="Attack">Hit</button>
   </div>
 </main>
 <script src="js/core.js"></script>
 <script src="js/story.js"></script>
-<script src="js/week.js"></script>
 <script src="art/atlas.js"></script>
 <script src="js/rooms.js"></script>
 <script src="js/draw.js"></script>

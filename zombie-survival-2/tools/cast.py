@@ -1,5 +1,5 @@
 """The people of Zombie Survival 2. Same method as the first game: one small grid per body part, posed frame by frame."""
-import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kit'))
 import people as P
 from people import G, pal, shirt, stamp, human, zombie, fallen, STEP, Z_STEP, FOOT, W, H, JEANS, KHAKI, GREY, WINE
 CASEY = G("""

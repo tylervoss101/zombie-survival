@@ -344,90 +344,6 @@ def twinkie(): return Px().art(0, 0, ".yyyyyyy.\nylllllllY\nyyyyyyyyY\n.YYYYYYY.
 def shell(): return Px().rect(0, 0, 4, 2, '#d2332e').rect(3, 0, 1, 2, '#ffc85a')
 def flareball(k): return Px().oval(6, 6, 5 - k, 5 - k, '#ff5a47').oval(6, 6, 2, 2, '#fff0d8')
 
-# ---------------------------------------------------------------- the town
-FONT = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-!', """.#.#.#####.##.#|##.#.###.#.###.|.###..#..#...##|##.#.##.##.###.|####..##.#..###|####..##.#..#..|.###..#.##.#.##|#.##.#####.##.#|###.#..#..#.###|..#..#..##.#.#.|#.##.###.#.##.#|#..#..#..#..###|#.#####.##.##.#|##.#.##.##.##.#|.#.#.##.##.#.#.|##.#.###.#..#..|.#.#.##.###..##|##.#.###.#.##.#|.###...#...###.|###.#..#..#..#.|#.##.##.##.#.##|#.##.##.##.#.#.|#.##.##.#####.#|#.##.#.#.#.##.#|#.##.#.#..#..#.|###..#.#.#..###|.#.#.##.##.#.#.|.#.##..#..#.###|##...#.#.#..###|##...#.#...###.|#.##.####..#..#|####..##...###.|.###..####.#.#.|###..#.#..#..#.|.#.#.#.#.#.#.#.|.#.#.##.#..###.|....#.###.#....|......###......|.#..#..#.....#.""".split('|')))
-def label(p, t, x, y, c, k=1):
-    for ch in t:
-        if ch != ' ':
-            for i, q in enumerate(FONT[ch]):
-                if q == '#': p.rect(x + i % 3 * k, y + i // 3 * k, k, k, c)
-        x += 4 * k
-    return p
-def bricks(p, x, y, w, h, c, seed=1):
-    r = random.Random(seed); lo, hi = mix(c, INK, .3), mix(c, '#ffe0c0', .14); p.rect(x, y, w, h, c)
-    for j in range(0, h, 5):
-        p.rect(x, y + j, w, 1, lo)
-        for i in range(-(j // 5 % 2) * 5, w, 10):
-            if i > 0: p.rect(x + i, y + j, 1, min(5, h - j), lo)
-            if r.random() < .16 and i >= 0 and i < w - 9: p.rect(x + i + 1, y + j + 1, 9, min(4, h - j - 1), hi)
-    return p
-def pane(p, x, y, w, h, c='#23364c', lit=None): c = lit or c; p.rect(x - 2, y - 2, w + 4, h + 4, '#2a2438').rect(x, y, w, h, c); [p.line(x + 3 + k, y + h - 4, x + 3 + k + min(9, w - 9), y + 3, mix(c, '#cfe6ea', .3)) for k in (0, 1, 4)] if not lit else None; return p
-def doorway(p, x, y, w, h, c='#2f1d33'): return p.rect(x - 3, y - 3, w + 6, h + 3, '#2a2438').rect(x, y, w, h, '#171022').rect(x, y, 3, h, c).rect(x + w - 3, y, 3, h, c)
-def pharmacy():
-    p = Px(); bricks(p, 0, 12, 140, 92, '#7d8f86', 3); p.box(-3, 8, 146, 8, '#c4d4c8').rect(6, 22, 128, 15, '#2c6a58').rect(6, 22, 128, 2, '#4f9a80'); label(p, 'PHARMACY', 32, 24, '#f4eee0', 2).rect(12, 24, 4, 11, '#ff5a47').rect(9, 27, 10, 4, '#ff5a47')
-    pane(p, 10, 48, 44, 38); p.rect(14, 74, 36, 2, '#8a979c'); [p.box(16 + i * 8, 66, 5, 8, c) for i, c in enumerate(('#c8503f', '#e0a040', '#5f9a68', '#4f86a0'))]; doorway(p, 64, 50, 24, 54, '#4f9a80'); pane(p, 98, 48, 32, 38); p.line(98, 48, 129, 80, '#dfeef0').line(112, 62, 106, 85, '#dfeef0').rect(0, 100, 140, 4, '#5a6a64'); [p.rect(4 + i * 12, 40, 12, 6, '#f4eee0' if i % 2 else '#c5503f').rect(4 + i * 12, 45, 12, 2, '#cfc0ac' if i % 2 else '#8c3030') for i in range(11)]; return p.ink()
-def school():
-    p = Px(); bricks(p, 0, 22, 190, 82, '#a8644c', 5); p.box(-3, 18, 196, 6, '#d8c8a8'); [p.rect(66 + y, 18 - y, 58 - 2 * y, 1, '#8a4c3e') for y in range(16)]; p.oval(95, 11, 5, 5, '#f4eee0').rect(95, 7, 1, 5, INK).rect(95, 11, 3, 1, INK).box(50, 28, 90, 11, '#d8c8a8'); label(p, 'HOLLOW ELEMENTARY', 61, 31, '#5a3530')
-    for x in (10, 34, 142, 166): pane(p, x, 46, 16, 22, lit='#ffc85a' if x == 142 else None); pane(p, x, 78, 16, 16)
-    doorway(p, 76, 54, 38, 50, '#d9a441').rect(94, 54, 2, 50, '#2a2438').rect(68, 48, 54, 4, '#d8c8a8').rect(60, 100, 70, 4, '#8b8296').rect(0, 100, 60, 4, '#6a3f34').rect(130, 100, 60, 4, '#6a3f34'); return p.ink()
-def police():
-    p = Px(); p.rect(0, 14, 150, 90, '#6c7a92'); [p.rect(0, y, 150, 1, '#58657c') for y in range(20, 104, 14)]; p.box(-3, 10, 156, 7, '#9aa8bc').rect(8, 24, 134, 14, '#22335a').rect(8, 24, 134, 1, '#4c648c'); label(p, 'POLICE', 52, 26, '#f4eee0', 2); [p.oval(x, 31, 4, 4, c, '#ffffff') for x, c in ((18, '#ff5a47'), (131, '#5a8aff'))]
-    for x in (12, 38, 106): pane(p, x, 52, 18, 20); [p.rect(x + 3 + i * 5, 52, 1, 20, '#a3b2b8') for i in range(3)]
-    doorway(p, 68, 50, 26, 54, '#4c648c').rect(60, 100, 42, 4, '#9aa8bc').rect(0, 98, 58, 6, '#505d74').rect(104, 98, 46, 6, '#505d74'); return p.ink()
-def hospital():
-    p = Px(); W = 230; p.rect(0, 10, W, 110, '#a9b6b8'); [p.rect(0, y, W, 2, '#8a999e') for y in (34, 60, 86)]; p.box(-3, 6, W + 6, 6, '#d5dedc').rect(88, 0, 54, 36, '#d5dedc').rect(110, 5, 10, 26, '#d2332e').rect(102, 13, 26, 10, '#d2332e')
-    for y in (18, 42, 68):
-        for i, x in enumerate((8, 32, 56, 150, 174, 198)): pane(p, x, y, 16, 12, lit='#7fe0a8' if (i, y) in ((4, 42), (1, 18)) else None)
-    p.rect(76, 44, 78, 14, '#2a3f4c'); label(p, 'ST HOLLOW', 80, 47, '#dfeef0', 2); p.box(66, 66, 98, 7, '#d5dedc').rect(68, 73, 3, 47, '#8a979c').rect(159, 73, 3, 47, '#8a979c'); doorway(p, 96, 78, 38, 42, '#7f9aa8').rect(114, 78, 2, 42, '#2a2438'); [p.rect(98 + i * 18, 80, 14, 38, '#2c4a58').line(101 + i * 18, 112, 109 + i * 18, 86, '#6f9aa8') for i in (0, 1)]
-    p.box(172, 88, 50, 32, '#c5503f'); label(p, 'AMBULANCE', 179, 92, '#fff0d8'); [p.rect(174, y, 46, 1, '#8c3030') for y in range(100, 120, 4)]; return p.ink()
-def wreck(c='#a8503f'):
-    p = Px(); d, l = mix(c, INK, .35), mix(c, '#ffe0c0', .3); p.rect(16, 0, 42, 14, c).rect(16, 0, 42, 2, l).rect(20, 3, 15, 10, '#23364c').rect(39, 3, 15, 10, '#23364c').line(22, 11, 30, 4, '#9fc6c0').line(42, 5, 50, 11, '#dfeef0').line(48, 4, 44, 12, '#dfeef0').rect(0, 13, 84, 14, c).rect(0, 13, 84, 2, l).rect(0, 24, 84, 3, d).rect(80, 16, 4, 5, '#ffe9a8').rect(0, 16, 3, 5, '#ff7a5a').rect(36, 15, 1, 11, d).rect(24, 17, 5, 1, d).speck(0, 13, 84, 13, '#6e3a2c', .05)
-    [p.oval(x, 27, 8, 7, '#1b1422').oval(x, 27, 3, 3, STEEL, STEELL, STEELD) for x in (18, 66)]; return p.ink()
-def ambulance():
-    p = Px().rect(0, 0, 66, 40, '#eee6da').rect(0, 0, 66, 2, '#ffffff').rect(66, 10, 22, 30, '#eee6da').rect(68, 13, 15, 12, '#23364c').line(71, 23, 78, 15, '#9fc6c0').rect(0, 24, 88, 5, '#d2332e').rect(28, 6, 5, 14, '#d2332e').rect(23, 11, 15, 4, '#d2332e').rect(0, 38, 88, 3, '#b9a794').rect(70, 7, 8, 3, '#5a8aff').rect(86, 30, 3, 5, '#ffe9a8').rect(4, 4, 12, 20, '#d8cfc4').rect(15, 4, 1, 34, '#b9a794'); [p.oval(x, 41, 8, 8, '#1b1422').oval(x, 41, 3, 3, STEEL, STEELL, STEELD) for x in (17, 70)]; return p.ink()
-def streetlamp(): return Px().rect(4, 0, 22, 3, STEELD).rect(18, 3, 9, 3, '#ffe9a8').rect(4, 0, 3, 96, STEELD).rect(6, 0, 1, 96, STEEL).rect(1, 92, 9, 5, STEELD).ink()
-def lockers(seed=1):
-    p = Px(); r = random.Random(seed)
-    for i in range(5):
-        c = '#5a8a94' if i != seed % 5 else '#7aa8a8'; p.box(i * 14, 0, 14, 60, c).rect(i * 14 + 4, 5, 6, 1, '#35595c').rect(i * 14 + 4, 8, 6, 1, '#35595c').rect(i * 14 + 10, 28, 2, 4, STEELL)
-        if r.random() < .4: p.rect(i * 14 + 3, 36, 7, 8, r.choice(['#f4eee0', '#ffd25e', '#e58a93']))
-    return p.ink()
-def desk(): return Px().rect(3, 9, 2, 13, STEELD).rect(24, 9, 2, 13, STEELD).box(0, 5, 30, 5, WOODL, None, WOOD).rect(18, 3, 7, 2, '#f4eee0').ink()
-def bigdesk(): return Px().box(0, 6, 60, 26, WOOD, WOODL, WOODD).rect(0, 4, 60, 4, WOODL).box(6, 13, 20, 14, WOODD).box(34, 13, 20, 14, WOODD).rect(8, 0, 10, 4, '#f4eee0').oval(48, 1, 3, 3, '#d2332e', '#ff7a5a').ink()
-def board(t1='DETENTION', t2='UNTIL FURTHER NOTICE'): p = Px().box(0, 0, 104, 44, WOOD, WOODL, WOODD).rect(4, 4, 96, 36, '#2c4a40').rect(30, 40, 20, 2, '#f4eee0'); label(p, t1, 14, 9, '#dfe8dc', 2); return label(p, t2, 12, 26, '#a8c0b0').ink()
-def counter(): 
-    p = Px().box(0, 34, 104, 28, '#c4d4c8', None, '#7d8f86').rect(0, 31, 104, 4, '#eef4ee').rect(0, 0, 3, 32, STEEL).rect(101, 0, 3, 32, STEEL).rect(0, 0, 104, 3, STEEL); [p.rect(x, 3, 1, 28, STEELL) for x in range(8, 100, 7)]; p.rect(38, 24, 28, 7, '#1b1422').box(40, 42, 28, 12, '#2c6a58'); return label(p, 'NOW 64', 43, 46, '#7fe0a8').ink()
-def ticket(): return Px().rect(6, 12, 4, 30, STEEL).rect(2, 40, 12, 3, STEELD).box(0, 0, 16, 14, '#d2332e').rect(4, 5, 8, 3, '#f4eee0').rect(6, 8, 4, 8, '#f4eee0').ink()
-def vending():
-    p = Px().box(0, 0, 38, 66, '#b5483f').rect(4, 5, 22, 44, '#171022'); r = random.Random(4)
-    for y in range(8, 46, 9): p.rect(4, y + 7, 22, 1, STEELD); [p.rect(6 + i * 5, y, 3, 6, r.choice(['#ffd25e', '#7fe0a8', '#e58a93', '#8fd0d6'])) for i in range(4) if r.random() < .75]
-    return p.rect(29, 14, 6, 9, '#2a2438').rect(30, 15, 4, 3, '#7fe0a8').rect(30, 28, 4, 1, '#fff0d8').rect(5, 53, 20, 7, '#2a2438').ink()
-def cell(): p = Px().rect(0, 0, 90, 74, '#2a2f40').box(12, 48, 40, 5, '#7f8a9a').rect(14, 53, 3, 12, STEELD).rect(47, 53, 3, 12, STEELD); [p.rect(x, 0, 3, 74, STEEL).rect(x, 0, 1, 74, STEELL) for x in range(0, 90, 11)]; return p.rect(0, 0, 90, 4, STEEL).rect(0, 34, 90, 3, STEEL).rect(0, 71, 90, 3, STEELD).ink()
-def armory(): p = Px().box(0, 0, 58, 62, '#4c5a74', None, '#2d3a54').rect(4, 4, 50, 54, '#1b2233'); [p.rect(10 + i * 10, 12, 2, 36, STEELL).rect(9 + i * 10, 36, 4, 14, WOOD) for i in range(3)]; return p.box(38, 12, 14, 18, '#2d4066').rect(42, 12, 6, 4, '#1b2233').box(38, 40, 14, 8, '#a8382f').rect(38, 52, 14, 1, STEEL).ink()
-def bench(): return Px().rect(4, 14, 5, 22, WOODD).rect(56, 14, 5, 22, WOODD).box(0, 10, 66, 6, WOODL, None, WOOD).box(48, 3, 10, 8, STEEL, STEELL, STEELD).rect(8, 6, 14, 3, '#d9584a').rect(21, 6, 8, 2, STEELL).rect(30, 8, 12, 2, '#c5a06a').rect(12, 26, 40, 3, WOOD).box(18, 19, 12, 8, '#4a70a0').ink()
-def notice(): return Px().rect(6, 30, 4, 20, WOODD).rect(44, 30, 4, 20, WOODD).box(0, 0, 54, 34, WOODL, None, WOOD).rect(5, 5, 13, 16, '#f4eee0').rect(21, 4, 12, 11, '#ffd25e').rect(36, 6, 13, 18, '#f4eee0').rect(22, 18, 11, 10, '#e58a93').rect(7, 8, 9, 1, '#8a7a80').rect(7, 11, 7, 1, '#8a7a80').rect(7, 14, 9, 1, '#8a7a80').rect(38, 9, 9, 1, '#d2332e').rect(38, 12, 9, 1, '#8a7a80').rect(38, 15, 6, 1, '#8a7a80').ink()
-def barricade(n):
-    p = Px(); h = (18, 30, 42, 54)[n]; [p.rect(x, 54 - h, 5, h, WOODD).rect(x + 2, 54 - h, 2, h, WOOD) for x in (2, 17)]; r = random.Random(n)
-    for y in range(54 - h + 3, 50, 8): p.on(Px().line(0, y + r.randrange(3), 23, y + r.randrange(3), WOODL if y % 3 else WOOD, 5))
-    if n > 1: p.box(4, 30, 17, 12, STEEL, STEELL, STEELD)
-    if n > 2: [p.line(0, 54 - h + i, 24, 54 - h - 3 + i, STEELL) for i in (0, 5)]
-    return p.ink()
-def barrel(): return Px().box(0, 0, 18, 24, '#4a6782').rect(0, 6, 18, 2, '#30415c').rect(0, 16, 18, 2, '#30415c').rect(3, 1, 2, 22, '#7aa0c4').ink()
-def cage(): p = Px().rect(0, 0, 62, 4, STEEL).rect(0, 50, 62, 4, STEELD).box(8, 38, 34, 5, '#8c3d58'); [p.rect(x, 0, 2, 54, STEELL) for x in range(0, 62, 10)]; return p.rect(60, 0, 2, 54, STEELL).ink()
-def cross(): return Px().rect(6, 0, 4, 26, WOOD).rect(0, 6, 16, 4, WOODL).rect(8, 0, 2, 26, WOODD).oval(8, 27, 10, 3, '#5b3a34').ink()
-# ---------------------------------------------------------------- the hospital
-def gurney(stain=True): p = Px().box(0, 8, 56, 5, '#d5dedc').box(3, 4, 14, 5, '#ffffff').rect(8, 13, 2, 14, STEEL).rect(46, 13, 2, 14, STEEL).rect(8, 20, 40, 1, STEEL).oval(9, 28, 2, 2, STEELD).oval(47, 28, 2, 2, STEELD); return (p.rect(26, 8, 9, 3, '#8e2130') if stain else p).ink()
-def reception(): p = Px().box(0, 14, 96, 34, '#5a8a94', '#8fc0c4', '#35595c').rect(-2, 11, 100, 5, '#dfe8e4').box(20, 0, 17, 12, '#2a3440').rect(22, 2, 13, 8, '#7fe0a8').rect(60, 7, 12, 4, '#f4eee0').box(30, 23, 38, 12, '#dfe8e4'); return label(p, 'WELCOME', 35, 27, '#c5503f').ink()
-def mybed(): return Px().rect(0, 6, 3, 32, STEELL).rect(63, 12, 3, 26, STEELL).box(0, 22, 66, 8, '#7fb8b0').box(3, 16, 16, 7, '#ffffff').rect(26, 21, 40, 3, '#a8d4cc').box(68, 18, 16, 22, WOODL, None, WOOD).rect(70, 12, 10, 6, '#ffd25e').rect(70, 12, 10, 2, '#d2332e').box(40, 27, 12, 9, '#f4eee0').ink()
-def tank(k=0):
-    p = Px().box(0, 0, 40, 8, STEEL, STEELL, STEELD).box(0, 66, 40, 10, STEEL, STEELL, STEELD).rect(3, 8, 34, 58, '#2c7a68').rect(3, 8, 3, 58, '#8fe8c8').rect(33, 8, 4, 58, '#1c5a50'); s = '#174a44'; p.oval(20, 24, 6, 6, s).rect(14, 30, 12, 18, s).rect(12, 32, 3, 14, s).rect(25, 32, 3, 14, s).rect(15, 48, 4, 13, s).rect(21, 48, 4, 13, s); [p.rect(x, (y - k * 5) % 54 + 9, 2, 2, '#bff4dc') for x, y in ((9, 10), (29, 30), (11, 44), (30, 52), (24, 14))]; return p.rect(8, 69, 8, 3, '#7fe0a8').ink()
-def console(): p = Px().box(0, 20, 70, 26, '#3d4558').box(4, 0, 26, 20, '#2a2f40').box(36, 3, 28, 17, '#2a2f40').rect(7, 3, 20, 13, '#123a34').rect(39, 6, 22, 11, '#123a34'); [p.rect(8 + i, 9 + int(4 * math.sin(i * .9)), 1, 2, '#7fe0a8') for i in range(18)]; [p.rect(41, 7 + i * 3, 8 + i * 7 % 11, 1, '#7fe0a8') for i in range(3)]; [p.rect(6 + i * 6, 25, 3, 3, c) for i, c in enumerate(['#ff5a47', '#ffc85a', '#7fe0a8', '#8fd0d6'] * 2)]; return p.ink()
-def lift(): return Px().rect(0, 0, 48, 66, '#5d6873').rect(5, 8, 38, 58, '#a3b2b8').rect(23, 8, 2, 58, '#434d5c').rect(5, 8, 2, 58, '#d5dedc').rect(26, 8, 2, 58, '#d5dedc').rect(16, 2, 16, 5, '#1b1422').rect(22, 3, 4, 3, '#ff5a47').ink()
-def files(): p = Px(); [p.box(i * 20, 0, 20, 56, '#7f8a7c') for i in range(3)]; [p.box(i * 20 + 3, 4 + j * 13, 14, 10, '#97a290').rect(i * 20 + 8, 8 + j * 13, 4, 1, '#3d4a40') for i in range(3) for j in range(4)]; return p.rect(26, 18, 11, 3, '#f4eee0').ink()
-def cakebox(): p = Px().box(0, 0, 26, 18, '#f6c35a').rect(2, 3, 22, 7, '#d2332e'); label(p, 'HALDN', 3, 4, '#fff0d8'); return p.rect(6, 12, 14, 3, '#fff0c0').ink()
-def poster(): p = Px().rect(0, 0, 40, 50, '#eee6da').rect(3, 3, 34, 22, '#7fb8b0').oval(20, 12, 5, 6, '#e0b090').rect(13, 18, 14, 7, '#ffffff'); label(p, 'YOU ARE', 7, 29, '#2a3f4c'); label(p, 'HELPING', 7, 36, '#c5503f'); return p.rect(8, 44, 24, 1, '#8a979c').ink()
-def generator(): return Px().box(0, 6, 46, 26, '#d8902e').rect(4, 10, 22, 16, '#5e3828').rect(6, 12, 18, 2, STEELD).rect(6, 16, 18, 2, STEELD).rect(6, 20, 18, 2, STEELD).box(30, 11, 12, 9, '#2a2438').oval(36, 26, 2, 2, '#ff5a47').rect(8, 0, 5, 7, STEELD).rect(2, 32, 6, 3, INK).rect(38, 32, 6, 3, INK).ink()
-
 L = {'Z': "#########|########.|.....###.|....###..|...###...|..###....|.###.....|########.|#########", 'O': ".#######.|#########|###...###|###...###|###...###|###...###|###...###|#########|.#######.", 'M': "###...###|####.####|#########|#########|###.#.###|###...###|###...###|###...###|###...###", 'B': "########.|#########|###...###|###...###|########.|###...###|###...###|#########|########.", 'I': "#####|#####|.###.|.###.|.###.|.###.|.###.|#####|#####", 'E': "#########|########.|###......|###......|#######..|###......|###......|########.|#########",
      'S': ".########|#########|###......|###......|.#######.|......###|......###|#########|########.", 'U': "###...###|###...###|###...###|###...###|###...###|###...###|###...###|#########|.#######.", 'R': "########.|#########|###...###|###...###|########.|#######..|###.###..|###..###.|###...###", 'V': "###...###|###...###|###...###|###...###|###...###|####.####|.#######.|..#####..|...###...", 'A': "..#####..|.#######.|###...###|###...###|#########|#########|###...###|###...###|###...###", 'L': "###......|###......|###......|###......|###......|###......|###......|########.|#########"}
 def logo():
@@ -452,9 +368,7 @@ def props():
         steeldoor=steel_door(), steelopen=steel_door(True), chalk=chalk(), pack=pack(), blanket=blanket(), shelf1=shelf(1), shelf2=shelf(5), shelf3=shelf(9), fridge=fridge(), bunk=bunk(), seat=seat(), iv=ivstand(), coatseat=coat_seat(), cakeseat=cake_seat(), cab=cab(), firstaid=firstaid(),
         table=table(), closet=closet(), photo=photo(), oar=oar(), door=door(), cellardoor=door('#7a5040'), window=window(), stairs=stairs(), flareshelf=flareshelf(), cot=cot(), lamp=lamp(), pyre=pyre(), body=body(), rail=bridge_rail(), tent=tent(), tentdark=tent('#7a5f58', False), flood=floodlight(), chain=chain(), crate=crate(), shelter=shelter(), island=island(),
         branch=branchwalk(), trunk=trunk(), limb=limb(), moon=moon(), sun=sun(), twinkie=twinkie(), shell=shell(), logo=logo())
-    one.update(pharmacy=pharmacy(), school=school(), police=police(), hospital=hospital(), wreck1=wreck(), wreck2=wreck('#4a7a8c'), ambulance=ambulance(), streetlamp=streetlamp(), lockers1=lockers(1), lockers2=lockers(3), desk=desk(), bigdesk=bigdesk(), board=board(), counter=counter(), ticket=ticket(), vending=vending(), cell=cell(), armory=armory(), bench=bench(), notice=notice(), barrel=barrel(), cage=cage(), cross=cross(), gurney=gurney(), gurney2=gurney(False), reception=reception(), mybed=mybed(), console=console(), lift=lift(), files=files(), cakebox=cakebox(), poster=poster(), generator=generator())
     out = {k: [v] for k, v in one.items()}
-    out['tank'] = [tank(k) for k in range(4)]; out['barricade'] = [barricade(k) for k in range(4)]
     for i in range(3): out[f'grass{i}'] = [grass(i + 20)]; out[f'weed{i}'] = [grass(i + 40, 14, 8, LEAF[1:])]
     out['bush'] = [bush(), bush(1), bush(-1)]; out['fire'] = [fire(k) for k in range(4)]; out['campfire'] = [campfire(k) for k in range(4)]; out['truck'] = [truck(0), truck(1)]; out['heli'] = [heli(0), heli(1)]; out['flareball'] = [flareball(0), flareball(1)]
     return out
@@ -464,7 +378,6 @@ TOD = dict(
     dusk=dict(sky=['#2b2350', '#4d2f63', '#8a4066', '#c95f5c', '#f0935a', '#ffc878'], cloud='#a34f68', hill='#6b3b62', far='#4d2f58', mid='#33254a', near='#221a35', star='#ffe9c8', water=['#5b3560', '#a3556a', '#f0935a']),
     night=dict(sky=['#0d1128', '#131b3a', '#1b2b50', '#254468', '#336580', '#4b8a94'], cloud='#24406a', hill='#23405c', far='#1a3049', mid='#13233a', near='#0d182b', star='#dfeef0', water=['#132a45', '#24506c', '#7fb8c0']),
     dawn=dict(sky=['#4d5a92', '#7b7bac', '#b795b0', '#e8ae9c', '#ffd097', '#ffefb8'], cloud='#dfa3a4', hill='#9a7f9c', far='#6f6488', mid='#4b4a70', near='#353558', star='#ffffff', water=['#6a6f9c', '#c79aa4', '#ffe0a0']),
-    day=dict(sky=['#5a8aa8', '#74a4b8', '#94bcc4', '#b4d0cc', '#d0ded0', '#e6e6d0'], cloud='#dfe8dc', hill='#7fa0a0', far='#5c8480', mid='#3f6660', near='#2c4a48', star='#a8c8d0', water=['#4a7a94', '#7faab4', '#dfeee4']),
     blood=dict(sky=['#1c0a18', '#34101f', '#581a26', '#86282c', '#b8412f', '#e06a3a'], cloud='#6a2028', hill='#48161f', far='#34101c', mid='#240b17', near='#170712', star='#ffb08a', water=['#34101f', '#86282c', '#e06a3a']))
 W = 512
 def sky(t):
@@ -567,39 +480,10 @@ def wall(kind):
                 if by(x, y) < .8 - y / 60: p[x, y] = '#5e4a40'
         S(0, 100, w, 2, '#6e5640')
     return p
-def city(c, lit, seed=4):
-    p = Px(); r = random.Random(seed); x = 0
-    while x < W:
-        w, h = r.randrange(18, 44), r.randrange(24, 78); w = min(w, W - x); p.rect(x, 90 - h, w, h, c).rect(x, 90 - h, w, 1, mix(c, lit, .3))
-        if r.random() < .4: p.rect(x + w // 2, 82 - h, 1, 8, c)
-        for wy in range(94 - h, 84, 7):
-            for wx in range(x + 3, x + w - 4, 6): p.rect(wx, wy, 3, 4, lit if r.random() < .05 else mix(c, INK, .22))
-        x += w + (r.randrange(0, 9) if r.random() < .4 else 0)
-    return p.rect(0, 84, W, 6, c)
-def room(kind):
-    """More back walls: shop, school, police, ward, lab."""
-    p = Px(); w, H = 256, 150; r = random.Random(7); S = lambda *a: p.rect(*a)
-    base, line, low, trim_ = dict(shop=('#8fa89c', '#7d978a', '#5f7a70', '#c4d4c8'), school=('#c4a878', '#b39868', '#5a7a80', '#8a5c48'), police=('#7a86a0', '#6c7892', '#46526c', '#9aa8bc'), ward=('#a8c0bc', '#98b0ac', '#6a9490', '#dfe8e4'), lab=('#66788a', '#586a7c', '#435468', '#8fa8b8'))[kind]
-    S(0, 0, w, H, base); S(0, 0, w, 12, mix(low, INK, .5)); S(0, 12, w, 2, trim_)
-    if kind in ('ward', 'shop'): [S(0, y, w, 1, line) for y in range(20, H, 12)]; [S(x, 14, 1, H, line) for x in range(0, w, 16)]
-    elif kind == 'lab': [S(x, 14, 2, H, line) for x in range(0, w, 64)]; [S(0, y, w, 3, c).rect(0, y, w, 1, mix(c, '#ffffff', .3)) for y, c in ((22, '#8f6a4a'), (29, '#5a8a94'))]; [S(x, 20, 4, 14, STEELD) for x in range(30, w, 64)]
-    else: [S(x, 14, 1, H, line) for x in range(0, w, 32)]
-    S(0, 102, w, 48, low); S(0, 100, w, 3, trim_); S(0, 145, w, 5, mix(low, INK, .4))
-    for x in range(40, w, 128): S(x, 3, 44, 5, '#eef8f0' if kind != 'lab' else '#bff4dc'); S(x - 2, 2, 48, 1, STEELD)
-    if kind == 'school': [S(x, 40 + i % 2 * 6, 13, 16, c).rect(x + 3, 44 + i % 2 * 6, 7, 6, mix(c, INK, .4)) for i, (x, c) in enumerate(((12, '#f4eee0'), (30, '#ffd25e'), (150, '#e58a93'), (168, '#f4eee0'), (186, '#8fd0d6')))]
-    if kind == 'ward': S(0, 78, w, 3, '#d2332e'); S(0, 83, w, 2, '#4a86a8')
-    p.speck(0, 14, w, 130, mix(base, INK, .3), .006, 3); return p
-def lino(a, b):
-    p = Px().rect(0, 3, 256, 60, a)
-    for y in range(6, 63, 8): [p.rect(x, y, 16, 8 if y < 58 else 5, b) for x in range((y // 8 % 2) * 16, 256, 32)]
-    return p.rect(0, 3, 256, 2, mix(a, '#ffffff', .3)).speck(0, 6, 256, 56, mix(a, INK, .4), .01, 8)
 def layers():
     out = {}
     for n, t in TOD.items():
         out[f'sky_{n}'] = (W, 150, sky(t)); out[f'hills_{n}'] = (W, 70, hills(t['hill'], mix(t['hill'], t['sky'][4], .3), 70)); out[f'far_{n}'] = (W, 80, treeline(t['far'], mix(t['far'], t['sky'][3], .28), 80, 34, 72, 30, 2)); out[f'mid_{n}'] = (W, 130, treeline(t['mid'], mix(t['mid'], t['sky'][3], .2), 130, 78, 126, 17, 3))
     for k in ('forest', 'field', 'road', 'camp', 'planks', 'wood', 'bus', 'cloth', 'stone', 'concrete'): out['ground_' + k] = (256, 63, strip(k))
-    for n, t in TOD.items(): out['city_' + n] = (W, 90, city(t['far'], '#ffc85a'))
-    for k in ('shop', 'school', 'police', 'ward', 'lab'): out['wall_' + k] = (256, 150, room(k))
-    out['ground_lino'] = (256, 63, lino('#8a9a94', '#7a8a86')); out['ground_tile'] = (256, 63, lino('#a4b0ae', '#94a2a2'))
     for k in ('cave', 'cellar', 'house', 'bus', 'cache', 'tent'): out['wall_' + k] = (256, 150, wall(k))
     return out

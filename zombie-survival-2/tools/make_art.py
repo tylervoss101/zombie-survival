@@ -2,10 +2,10 @@
 
     python3 tools/make_art.py /path/to/pixel-plugin/bin/pixel-mcp [people|props|land]
 
-It uses the first game's drawing kit in ../tools. The .aseprite files can also be opened and edited by hand."""
+It uses the first game's drawing kit in kit/. The .aseprite files can also be opened and edited by hand."""
 import os, sys, json, importlib.util
 import cast, scenery
-HERE = os.path.dirname(os.path.abspath(__file__)); spec = importlib.util.spec_from_file_location('kit', os.path.join(HERE, '..', '..', 'tools', 'make_art.py')); kit = importlib.util.module_from_spec(spec); spec.loader.exec_module(kit)
+HERE = os.path.dirname(os.path.abspath(__file__)); spec = importlib.util.spec_from_file_location('kit', os.path.join(HERE, 'kit', 'make_art.py')); kit = importlib.util.module_from_spec(spec); spec.loader.exec_module(kit)
 kit.ART = os.path.join(HERE, '..', 'art')
 if __name__ == '__main__':
     s = kit.Server(sys.argv[1]); what = sys.argv[2:] or ['people', 'props', 'land']; os.makedirs(kit.ART, exist_ok=True); path = os.path.join(kit.ART, 'atlas.js')

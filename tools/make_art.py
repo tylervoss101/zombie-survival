@@ -40,14 +40,14 @@ def draw(s, path, layer, frame, px):
     for i in range(0, len(pts), 20000): s.call('draw_pixels', sprite_path=path, layer_name=layer, frame_number=frame, use_palette=False, pixels=pts[i:i + 20000])
 
 TAGS = {'zombie': [('Walk', 1, 4), ('Reach', 5, 5), ('Bite', 6, 6), ('Hurt', 7, 7), ('Fall', 8, 9), ('Sleep', 10, 11)],
-        'player': [('Idle', 1, 2), ('Walk', 3, 8), ('Crouch', 9, 10), ('Punch', 11, 12), ('Machete', 13, 15), ('Shotgun', 16, 17), ('Hurt', 18, 18), ('Down', 19, 19), ('Blink', 20, 20)], 'person': [('Idle', 1, 2), ('Walk', 3, 8), ('Down', 9, 9), ('Attack', 10, 10)], 'rabbit': [('Hop', 1, 4)]}
+        'player': [('Idle', 1, 2), ('Walk', 3, 8), ('Crouch', 9, 10), ('Punch', 11, 12), ('Machete', 13, 15), ('Shotgun', 16, 17), ('Hurt', 18, 18), ('Down', 19, 19), ('Blink', 20, 20)], 'wade': [('Idle', 1, 2), ('Walk', 3, 8), ('Down', 9, 9)], 'dana': [('Idle', 1, 2)], 'rabbit': [('Hop', 1, 4)]}
 
 def sheet(s, name, w, h, frames):
     """One character: an animated Aseprite file, and a horizontal sheet of its frames."""
     path = s.call('create_canvas', width=w, height=h, color_mode='rgb')['file_path']
     for _ in frames[1:]: s.call('add_frame', sprite_path=path, duration_ms=120)
     for i, f in enumerate(frames): draw(s, path, 'Layer 1', i + 1, {(x, y): c for (x, y), c in f.items() if 0 <= x < w and 0 <= y < h})
-    for t, a, b in TAGS.get(name, TAGS['zombie'] if len(frames) == 11 else TAGS['person'] if len(frames) == 10 else []): s.call('create_tag', sprite_path=path, tag_name=t, from_frame=a, to_frame=b, direction='forward')
+    for t, a, b in TAGS.get(name, TAGS['zombie'] if name[:3] in ('zom', 'bru') else []): s.call('create_tag', sprite_path=path, tag_name=t, from_frame=a, to_frame=b, direction='forward')
     out = os.path.join(ART, name); s.call('export_spritesheet', sprite_path=path, output_path=out + '.png', layout='horizontal', padding=0, include_json=False); s.call('save_as', sprite_path=path, output_path=out + '.aseprite'); print(name, len(frames), 'frames')
 
 def atlas(s, name, sprites, width):
@@ -82,7 +82,7 @@ if __name__ == '__main__':
     build(s, 'zombie', 48, [Z.frame(i) for i in range(4)], 180, [('Shamble', 1, 4)], gif=True)
 
     cast = people.people(); [sheet(s, n, *v) for n, v in cast.items()]
-    at = {'props': atlas(s, 'props', world.props(), 1024), 'land': atlas(s, 'land', {k: [v[2]] for k, v in world.layers().items()}, 1024), 'people': {n: [v[0], v[1], len(v[2]), {24: 12, 72: 32, 80: 36}.get(v[0], 28), {56: 54, 24: 24}.get(v[1], max(y for _, y in v[2][0]))] for n, v in cast.items()}}
+    at = {'props': atlas(s, 'props', world.props(), 1024), 'land': atlas(s, 'land', {k: [v[2]] for k, v in world.layers().items()}, 1024), 'people': {n: v[:2] for n, v in cast.items()}}
     open(os.path.join(ART, 'atlas.js'), 'w').write('/* Written by tools/make_art.py: where each sprite sits on its sheet, as [x, y, width, height] per frame. */\nvar ATLAS = ' + json.dumps(at, separators=(',', ':')) + ';\n')
     for f in os.listdir(ART):
         if f.endswith('.json'): os.remove(os.path.join(ART, f)) # the exporter leaves these behind

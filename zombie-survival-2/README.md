@@ -11,7 +11,7 @@ Five days, 30 endings, no action: you read a line or two, and you choose. Every 
 | `js/draw.js` | The stage: rooms, and people walking in and out of them. |
 | `js/game.js`, `js/sound.js`, `css/game.css` | The words, the choices, the sound. |
 | `art/` | The sprites: `.aseprite` sources, and the PNG sheets the game uses. |
-| `tools/` | Draws the sprites in Aseprite through the pixel-plugin server, with the first game's drawing kit: `python3 tools/make_art.py path/to/pixel-mcp`. Only for changing the art. |
+| `tools/` | Draws the sprites in Aseprite through the pixel-plugin server: `python3 tools/make_art.py path/to/pixel-mcp`. Only for changing the art. |
 | `tests/story.test.js` | Plays 40,000 random games: every place, choice and ending must be reachable, every choice must matter, and there's a limit on how much you read between choices. |
 | `tests/play.test.js` | Plays in a browser at five window sizes and checks that no text is cut off. |
 

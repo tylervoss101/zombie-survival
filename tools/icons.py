@@ -149,47 +149,6 @@ wwwwgRRgwwww
 wwwwwRRwwwww
 wwwwwwwwwwww
 wwwwwwwwwwww"""),
-'sash': A("""
-vv
-vvv
-.vyv
-..vvv
-..vRRv
-...vvvv
-....vyvv
-.....vvvv
-......vwvv
-.......vvvv
-........vvv"""),
-'pass': A("""
-...rr
-...rr
-wwwwwwwww
-wJJJJJJJw
-wwwwwwwww
-wEEwggggw
-wEEwwwwww
-wJJwgggww
-wwwwwwwww"""),
-'cap': A("""
-
-...fffff
-..ffffwff
-.fffffwff
-.ffffffff
-FFFFFFFFFFFF
-.FF.....FFFF"""),
-'sample': A("""
-...GG
-...GG
-..gGGg
-..bttb
-..bttb
-..bwtb
-..bttb
-..bttb
-..bttb
-...bb"""),
 }
 UI = {
 'heart': A("""
@@ -265,70 +224,4 @@ VVVVVVVVVVVVVV
 ..wwwwwwi
 ...wwwii
 ..wwwwwwi"""),
-'scrap': A("""
-....gg
-.g.ggg.g
-.gggggGg
-..gG..Gg
-gggG..Ggg
-gggG..GGG
-..gG..Gg
-.ggGGGGG
-.g.gGG.G
-....GG"""),
-'wall': A("""
-.n..n..n
-nnnnnnnnN
-nEnnEnnEN
-nEnnEnnEN
-GGGGGGGGG
-nEnnEnnEN
-nEnnEnnEN
-GGGGGGGGG
-nEnnEnnEN
-nNnnNnnNN"""),
-'bomb': A("""
-.....y
-....fyf
-....RfR
-....ww
-....ww
-...tttt
-..tbttt
-..tbtttV
-..tbtttV
-..tffffV
-...VVVV"""),
-'page': A("""
-wwwwwwi
-wggggwwi
-wwwwwwww
-wggggggw
-wwwwwwww
-wgggggww
-wwwwwwww
-wggggRRw
-wwwwwRRw
-wwwwwwww"""),
-'key': A("""
-.yyy
-yy.yy
-y...y
-yy.yy
-.yyY
-..yY
-..yYy
-..yY
-..yYy
-..YY"""),
-'clock': A("""
-...ggg
-.ggwwwgg
-.gwwDwwg
-gwwwDwwwg
-gwwwDDDwg
-gwwwwwwwg
-.gwwwwwg
-.ggwwwgg
-...ggg"""),
 }
