@@ -1,6 +1,6 @@
 # Zombie Survival: Last Truck Out
 
-A choose-your-own-adventure zombie game that runs in the browser. You wake up in
+A pixel art choose-your-own-adventure zombie game that runs in the browser. You wake up in
 a forest at 9:00 pm. The last truck to safety leaves at 6:00 am.
 
 Open `index.html` in any modern browser. There is nothing to install or build.
@@ -18,7 +18,10 @@ Relaxed mode, on the title screen, turns off the timers and slows down the actio
 | --- | --- |
 | `js/story.js` | Every place, choice and ending. Edit this to change the story |
 | `js/core.js` | The rules: time, health, infection, noise, items |
-| `js/scenes.js` | All the art, drawn in code |
+| `js/scenes.js` | Every scene, drawn in code on a 320 x 205 pixel grid |
+| `js/pix.js` | The pixel renderer: hard edges, dithering, outlines |
+| `art/` | Item icons, interface sprites and the walking zombie, as Aseprite files and PNG sheets |
+| `tools/` | Redraws `art/` in Aseprite, through [pixel-plugin](https://github.com/willibrandon/pixel-plugin) |
 | `js/games.js` | The action scenes |
 | `js/audio.js` | Sound, all synthesised |
 | `js/ui.js`, `css/game.css` | The page itself |

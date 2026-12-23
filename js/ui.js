@@ -9,26 +9,20 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)'); stage.calm = still.matches; still.addEventListener('change', () => { stage.calm = still.matches; });
   let S = null, game = null, fuse = null, open = null, options = [], spots = [], busy = false;
 
-  /* ---- icons, drawn in a 24 x 24 box ---- */
-  const ICON = {
-    bandage: '<rect x="2" y="8" width="20" height="8" rx="4" fill="#f0c9a4"/><rect x="8" y="8" width="8" height="8" fill="#d99f78"/>', can: '<rect x="5" y="3" width="14" height="18" rx="2" fill="#b9c4c4"/><rect x="5" y="7" width="14" height="10" fill="#5f8f55"/><path d="M9 14l6-5 1 2-6 4z" fill="#ff9d3c"/>',
-    water: '<path d="M9 2h6v4l3 4v10q0 2-2 2H8q-2 0-2-2V10l3-4z" fill="#8fd0d6"/><rect x="9" y="1" width="6" height="4" fill="#3b7d8c"/><rect x="6" y="12" width="12" height="5" fill="#fff"/>', antiviral: '<path d="M4 20l5-5M9 9l6 6M16 4l4 4M18 6l-3 3" stroke="#b9c4c4" stroke-width="2.4" fill="none"/><path d="M7 15l7-7 3 3-7 7z" fill="#57c4ad"/>',
-    twinkie: '<rect x="2" y="7" width="20" height="11" rx="5.5" fill="#d8902e"/><rect x="2" y="7" width="20" height="8" rx="4" fill="#f6c35a"/>', shotgun: '<path d="M1 13l14-3 8-1v3l-8 1-5 2-7 4z" fill="#8a5a3a"/><path d="M10 9.500h13v2H10z" fill="#9aa6ac"/>',
-    machete: '<path d="M3 21l4-4 2 2-4 4z" fill="#6d4a38"/><path d="M7 16L18 3q4 0 3 5L10 19z" fill="#c4d0ce"/>', oar: '<path d="M4 3l11 11" stroke="#d8a868" stroke-width="2.600"/><ellipse cx="18" cy="17.500" rx="3" ry="5.500" transform="rotate(-45 18 17.500)" fill="#d8a868"/>',
-    flare: '<path d="M3 7h13v5H9l-1 8H4l1-8H3z" fill="#f0782f"/><circle cx="20" cy="9" r="3" fill="#ff5a47"/>', band: '<ellipse cx="12" cy="12" rx="9" ry="6" fill="none" stroke="#8fd0d6" stroke-width="4"/><rect x="8" y="15" width="8" height="5" fill="#fff"/>',
-    notes: '<path d="M5 2h10l4 4v16H5z" fill="#f3e9d2"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#a3282c" stroke-width="1.600"/>', photo: '<rect x="3" y="3" width="18" height="18" fill="#f3e9d2"/><rect x="5" y="5" width="14" height="11" fill="#6f9a8d"/><circle cx="10" cy="11" r="2.500" fill="#f0782f"/><circle cx="15" cy="12" r="2" fill="#d9a27e"/>', letter: '<rect x="2" y="5" width="20" height="14" rx="1" fill="#f3e9d2"/><path d="M2 6l10 8 10-8" fill="none" stroke="#a3282c" stroke-width="1.800"/>',
-  };
-  const icon = k => { const s = el('span', { innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>` }); return s.firstChild; };
+  /* ---- icons: 16 x 16 frames in art/items.png and art/ui.png, in this order ---- */
+  const ITEM = ['bandage', 'can', 'water', 'antiviral', 'twinkie', 'shotgun', 'machete', 'oar', 'flare', 'band', 'notes', 'photo', 'letter'], UI = ['heart', 'empty', 'walk', 'walk2', 'truck', 'rabbit'];
+  const icon = k => { const n = ITEM.indexOf(k), e = el('i', { className: 'ico ' + (n < 0 ? 'ui' : 'item-art'), 'aria-hidden': 'true' }); e.style.setProperty('--n', n < 0 ? UI.indexOf(k) : n); return e; };
 
   const save = () => { mem.run = S && !Story[S.node].end ? S : null; store.save(); };
   function tint(tod) { const p = stage.pal, st = document.documentElement.style; if (!p) return; const base = Scenes.mix(p.near, '#120a10', .25); st.setProperty('--panel', base); st.setProperty('--raise', Scenes.mix(base, p.mid, .8)); st.setProperty('--soft', Scenes.mix('#fbeedd', p.far, .22)); }
 
   function hud() {
     $('hud').hidden = !S; if (!S) return;
-    $('clock').textContent = Core.clock(S.time); $('night').firstElementChild.style.width = Math.min(100, S.time / Core.DAWN * 100) + '%';
+    $('clock').textContent = Core.clock(S.time); $('night').style.setProperty('--t', Math.min(1, S.time / Core.DAWN));
     $('due').textContent = S.flags.truck ? 'Truck leaves 6:00 am' : 'Dawn 6:00 am';
+    $('hp').replaceChildren(...[0, 1, 2, 3, 4].map(i => icon(i < S.hp ? 'heart' : 'empty'))); $('hp').setAttribute('aria-label', `Health ${S.hp} of 5`);
     const pips = (id, n, name, tall) => { $(id).replaceChildren(...[0, 1, 2, 3, 4].map(i => { const e = el('i', { className: i < n ? 'on' : '' }); if (tall) e.style.height = 6 + i * 3 + 'px'; return e; })); $(id).setAttribute('aria-label', `${name} ${n} of 5`); };
-    pips('hp', S.hp, 'Health'); pips('noise', Math.round(S.noise), 'Noise', true); $('inf').textContent = Math.round(S.inf) + '%'; $('inf').style.color = S.inf >= 50 ? 'var(--hot)' : '';
+    pips('noise', Math.round(S.noise), 'Noise', true); $('inf').textContent = Math.round(S.inf) + '%'; $('inf').style.color = S.inf >= 50 ? 'var(--hot)' : '';
   }
 
   function bag() {
@@ -36,7 +30,7 @@
     const row = el('div'), about = S.inv.includes(open) ? el('div', { className: 'about' }) : null;
     for (const i of S.inv) row.append(el('button', { className: 'item', 'aria-expanded': String(open === i), onclick() { open = open === i ? null : i; Sound.play('click'); bag(); } }, icon(i), Core.ITEMS[i].name + (i === 'shotgun' ? ` (${S.shells})` : '')));
     if (about) { const it = Core.ITEMS[open]; about.append(el('p', {}, it.text)); if (it.use) about.append(el('button', { textContent: it.use, onclick() { Core.use(S, open, Story); open = null; Sound.play('find'); save(); hud(); words(false); act(); bag(); } })); }
-    box.replaceChildren(el('h3', {}, S.inv.length ? 'Your pockets' : 'Your pockets are empty'), row); if (about) box.append(about);
+    box.replaceChildren(el('h3', {}, S.inv.length || S.flags.rabbit ? 'Your pockets' : 'Your pockets are empty'), row); if (S.flags.rabbit) row.prepend(el('span', { className: 'pet' }, icon('rabbit'), S.rabbit || 'The rabbit')); if (about) box.append(about);
   }
 
   function words(focus = true) {
@@ -103,6 +97,7 @@
   function rewind(i) { const p = mem.past[i]; mem.past.length = i; S = copy(p.s); Sound.play('click'); render(); }
   function finale(n, box) {
     const lastReal = mem.past.length - 1, kind = { win: 'You survived', odd: 'You made it this far', death: 'Game over' }[n.end];
+    if (n.end === 'death') $('story').prepend(el('i', { className: 'shamble', 'aria-hidden': 'true' }));
     $('story').prepend(el('p', { className: 'kind' }, `${kind}, ${Core.clock(S.time)}. Ending ${count()} of ${endings.length} found.`));
     options = [...(lastReal >= 0 ? [{ t: 'Go back one step', go: () => rewind(lastReal) }] : []), { t: 'Wake up in the forest again', go: begin }];
     options.forEach((c, i) => box.append(el('button', { className: 'choice', onclick: c.go }, el('kbd', {}, String(i + 1)), el('span', {}, c.t))));
@@ -123,7 +118,7 @@
     stop(); snuff(); const saved = mem.run || S && !Story[S.node].end && S; save(); S = null; spots = []; $('spots').replaceChildren(); $('game').className = 'title'; Sound.wild = false;
     stage.show('title', 0, {}); tint(); hud(); $('bag').hidden = true;
     const box = $('controls'); delete box.dataset.phase;
-    $('story').replaceChildren(el('h2', {}, 'Nine hours until the last truck leaves'), el('p', {}, 'You wake up in a forest with a flashlight, a hospital wristband and no idea how you got there. Search the dark, choose quickly, and try to be on that truck at six.'));
+    $('story').replaceChildren(el('i', { className: 'shamble', 'aria-hidden': 'true' }), el('h2', {}, 'Nine hours until the last truck leaves'), el('p', {}, 'You wake up in a forest with a flashlight, a hospital wristband and no idea how you got there. Search the dark, choose quickly, and try to be on that truck at six.'));
     options = [...(saved ? [{ t: `Carry on from ${Core.clock(saved.time)}`, go() { Sound.start(); S = saved; render(); } }] : []), { t: saved ? 'Start a new night' : 'Wake up', go: begin }];
     const calm = el('input', { type: 'checkbox', id: 'relaxed', checked: mem.relaxed }); calm.addEventListener('change', () => { mem.relaxed = calm.checked; store.save(); });
     box.replaceChildren(...options.map((c, i) => el('button', { className: 'choice', onclick: c.go }, el('kbd', {}, String(i + 1)), el('span', {}, c.t))), el('label', { className: 'opt' }, calm, 'Relaxed mode: no timers, gentler action'), el('h3', {}, `Endings found: ${count()} of ${endings.length}`), gallery());
@@ -134,6 +129,7 @@
   const at = e => { const b = $('stage').getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   $('stage').addEventListener('pointermove', e => { const p = at(e); stage.aim(...p); if (game && game.move) game.move(...stage.toUnit(...p)); near(); });
   $('stage').addEventListener('pointerdown', e => { const p = at(e); stage.aim(...p); near(); if (game && game.down) { e.preventDefault(); game.down(...stage.toUnit(...p)); } });
+  $('stage').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !game) { const b = $('stage').getBoundingClientRect(); stage.aim(b.width / 2, b.height * .55); near(); } });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.type === 'text') return;
     if (game && game.key) { if (e.target.type === 'range') return; if (e.code === 'Space' && !/^(plain|)$/.test(e.target.className) || /^Arrow/.test(e.code) && game.type === 'shoot' || /\d$/.test(e.code)) { e.preventDefault(); if (!e.repeat) game.key(true, e.code); } return; }
