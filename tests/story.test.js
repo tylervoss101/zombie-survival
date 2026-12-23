@@ -1,7 +1,7 @@
 /* Run with: node tests/story.test.js
-   Checks every link in the story, then plays thousands of random games. */
+   Checks every link in the story, and that every choice exists in its room, then plays thousands of random games. */
 const assert = require('assert');
-const Core = require('../js/core.js'), Story = require('../js/story.js');
+const Core = require('../js/core.js'), Story = require('../js/story.js'), Rooms = require('../js/rooms.js');
 const ends = Object.keys(Story).filter(k => Story[k].end), seen = {}, visited = new Set();
 const RUNS = 40000;
 for (let i = 0; i < RUNS; i++) {
@@ -18,7 +18,8 @@ for (let i = 0; i < RUNS; i++) {
     }
     const left = (n.spots || []).filter(p => !s.found[s.node + ':' + p.id]);
     if (left.length && rnd() < curious) { Core.search(s, left[0], Story); continue; }
-    const cs = n.choices(s); cs.forEach(c => assert(Story[c.to], s.node + ' -> ' + c.to));
+    const cs = n.choices(s); cs.forEach(c => { assert(Story[c.to], s.node + ' -> ' + c.to); assert(Rooms.reach(s.node, c), `nothing in the room for: ${s.node}, ${c.t}`); });
+    (n.spots || []).forEach(p => assert(Rooms.R[s.node].things.some(t => t.spot === p.id), s.node + ' has no ' + p.id));
     if (n.timer) { assert(Story[n.timer.to]); if (rnd() < .04) { Core.enter(s, n.timer.to, Story); continue; } }
     const ok = cs.filter(c => !Core.missing(s, c).length); assert(ok.length, 'no way out of ' + s.node);
     Core.choose(s, ok[Math.floor(rnd() * ok.length)], Story);

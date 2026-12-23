@@ -21,6 +21,7 @@ var Sound = (() => {
     click: () => note('triangle', 320, 200, .12, .07),
     find: () => { note('sine', 520, 520, .14, .16); note('sine', 780, 780, .14, .3, .09); },
     step: () => { for (let i = 0; i < 4; i++) burst('bandpass', 420 + i % 2 * 160, .3, .1, i * .17); },
+    tread: () => burst('bandpass', 300 + Math.random() * 120, .1, .05),
     shot: () => { burst('lowpass', 1500, 1, .5); note('sine', 130, 30, .9, .35); burst('bandpass', 2600, .3, .12); },
     empty: () => burst('highpass', 3000, .2, .04),
     hit: () => { note('sine', 150, 44, .7, .18); burst('lowpass', 700, .5, .13); },

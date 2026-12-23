@@ -1,16 +1,22 @@
 # Zombie Survival: Last Truck Out
 
-A pixel art choose-your-own-adventure zombie game that runs in the browser. You wake up in
-a forest at 9:00 pm. The last truck to safety leaves at 6:00 am.
+A side-scrolling pixel art zombie game with a branching story, for the browser. You wake up
+in a forest at 9:00 pm. The last truck to safety leaves at 6:00 am.
 
 Open `index.html` in any modern browser. There is nothing to install or build.
 
-- **Search the dark.** Your pointer is a flashlight. Things you find open up new choices, but each search costs ten minutes.
-- **Choose.** Click a choice or press its number. Some choices are timed.
-- **Act.** Shoot, sneak, fight, climb, tune a radio, crack a keypad.
-- **Find all 22 endings.** When a night ends, you can go back to any moment in it.
+| Do this | Keys |
+| --- | --- |
+| Walk, crouch | Arrow keys, or A, D and S |
+| Use, talk, next | E, Space or Enter |
+| Attack | X or J |
+| Dazzle with your light | Hold C or L |
+| Switch weapon, open your pockets | Q, I |
 
-Relaxed mode, on the title screen, turns off the timers and slows down the action.
+Phones and tablets get on-screen buttons. What you do is what you choose: walking off left or
+right, hitting something, hiding or talking all lead to different parts of the story. There are
+22 endings, and when a night ends you can go back to any moment in it. Relaxed mode, on the
+title screen, slows the zombies and turns off the timers.
 
 ## Files
 
@@ -18,13 +24,12 @@ Relaxed mode, on the title screen, turns off the timers and slows down the actio
 | --- | --- |
 | `js/story.js` | Every place, choice and ending. Edit this to change the story |
 | `js/core.js` | The rules: time, health, infection, noise, items |
-| `js/scenes.js` | Every scene, drawn in code on a 320 x 205 pixel grid |
-| `js/pix.js` | The pixel renderer: hard edges, dithering, outlines |
-| `art/` | Item icons, interface sprites and the walking zombie, as Aseprite files and PNG sheets |
-| `tools/` | Redraws `art/` in Aseprite, through [pixel-plugin](https://github.com/willibrandon/pixel-plugin) |
-| `js/games.js` | The action scenes |
+| `js/rooms.js` | The rooms: what stands where, and which action leads to which choice |
+| `js/play.js` | Walking, fighting, sneaking, climbing, talking, menus |
+| `js/draw.js` | Draws rooms from the sprite sheets, with parallax and stippled light |
 | `js/audio.js` | Sound, all synthesised |
-| `js/ui.js`, `css/game.css` | The page itself |
+| `art/` | Every sprite, as Aseprite files and PNG sheets |
+| `tools/` | The pixel grids and drawing code behind `art/`, sent to Aseprite through [pixel-plugin](https://github.com/willibrandon/pixel-plugin) |
 
 ## Tests
 
