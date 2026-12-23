@@ -60,7 +60,7 @@
   }
   function type(dt) { if (!lines || lines.n >= lines.full.length) return; lines.n = still.matches ? 1e9 : lines.n + dt * 62; const k = Math.floor(lines.n); $('text').firstChild.textContent = lines.full.slice(0, k); $('text').lastChild.textContent = lines.full.slice(k); }
   function advance() {
-    if (!lines || performance.now() - lines.at < 90) return; if (lines.n < lines.full.length) { lines.n = 1e9; type(0); return; }
+    if (!lines || performance.now() - lines.at < 90) return; if (lines.n < lines.full.length) { lines.n = lines.full.length; $('text').firstChild.textContent = lines.full; $('text').lastChild.textContent = ''; return; }
     if (lines.waiting) return; Sound.play('click'); if (++lines.i < lines.pages.length) return page(); const f = lines.next; lines = null; $('talk').hidden = true; mode = 'free'; if (f) f(); else ready();
   }
   /* If a box won't fit, tighten it. If it still won't, say there's more. */
