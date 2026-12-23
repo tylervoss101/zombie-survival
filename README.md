@@ -49,3 +49,7 @@ timers.
 
 `Zombie_Survival.py` and `game_gui.py` are the CS 108 final project from fall 2020
 that inspired this version. The new game doesn't use them.
+
+## The sequel
+
+[Zombie Survival 2: Please Hold](zombie-survival-2/) is a separate game: a choose-your-own-adventure with no action, in its own folder.

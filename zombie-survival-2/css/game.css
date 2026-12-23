@@ -1,0 +1,59 @@
+@font-face { font-family: Jersey; src: url(../fonts/jersey10.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: Term; src: url(../fonts/vt323.woff2) format('woff2'); font-display: block; }
+:root { color-scheme: dark; --ink: #f0ead8; --dim: #a4acc0; --night: #10142a; --panel: #161a34; --edge: #4c5c80; --amber: #ffc860; --red: #f0705c; --s: 3; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: var(--night); color: var(--ink); font: 25px/1.22 Term, monospace; }
+body { overflow: hidden; }
+canvas, #who { image-rendering: pixelated; }
+button { font: inherit; color: var(--ink); background: #242c50; border: 2px solid var(--edge); padding: 7px 14px; cursor: pointer; text-align: left; border-radius: 0; touch-action: manipulation; }
+button:hover { background: #34406c; border-color: var(--amber); }
+button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: default; background: #242c50; border-color: var(--edge); }
+
+#game { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 14px 16px; }
+#view { position: absolute; inset: 0; overflow: hidden; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+#who { position: absolute; left: 50%; bottom: calc(var(--up, 300px) - 2px); width: calc(112px * var(--s)); height: calc(120px * var(--s)); margin-left: calc(min(430px, 50vw - 14px) * -1 + 12px); background-size: 500% 100%; opacity: 0; transform: translateX(-14px); transition: opacity .25s, transform .25s; }
+#who.on { opacity: 1; transform: none; }
+header { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: space-between; align-items: center; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); }
+#day { font: 27px/1 Jersey, sans-serif; text-shadow: 2px 2px 0 var(--night); }
+.tools { display: flex; gap: 6px; margin-left: auto; } .tools button { font-size: 20px; padding: 3px 10px; }
+#panel { position: relative; width: min(860px, 100%); max-height: min(68vh, 100% - 70px); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: 3px solid var(--edge); box-shadow: 0 0 0 3px var(--night); padding: 16px 22px 18px; }
+#page p { max-width: 78ch; text-wrap: pretty; } #page p + p { margin-top: 11px; }
+#page .name { display: block; font: 24px/1.1 Jersey, sans-serif; color: var(--amber); }
+#page em { font-style: normal; color: #a8dcec; }
+.because { color: var(--amber); border-left: 4px solid var(--amber); padding-left: 12px; }
+#choices { display: grid; gap: 8px; margin-top: 15px; }
+#choices button { display: flex; gap: 12px; } #choices i { font-style: normal; color: var(--amber); }
+@media (min-width: 701px) { #choices.many { grid-template-columns: 1fr 1fr; } }
+#choices .next { justify-self: end; padding-inline: 22px; }
+.fresh { animation: in .22s ease-out; } @keyframes in { from { opacity: 0; transform: translateY(5px); } }
+#more { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--amber); color: var(--night); font-size: 19px; padding: 0 12px; pointer-events: none; }
+
+#card { position: fixed; inset: 0; background: #080a18; display: grid; place-content: center; text-align: center; cursor: pointer; animation: in .4s; padding: 20px; }
+#card b { font: 72px/1 Jersey, sans-serif; } #card span { color: var(--amber); font-size: 28px; }
+
+#end .in:focus { outline: none; }
+#title, #end { position: fixed; inset: 0; overflow-y: auto; background: var(--night); }
+#title { background: linear-gradient(#0c102400, #0c1024e8 78%), url(../art/crest.png) 50% 40% / cover; image-rendering: pixelated; display: grid; align-items: end; justify-items: center; padding: 24px; }
+#title .in { width: min(760px, 100%); padding-bottom: 4vh; }
+.over { font: 32px/1 Jersey, sans-serif; color: var(--amber); }
+h1 { font: clamp(72px, 15vw, 150px)/.8 Jersey, sans-serif; text-shadow: 5px 5px 0 #080a18; margin: 6px 0 20px; }
+.blurb { font-size: 27px; max-width: 44ch; text-shadow: 2px 2px 0 #080a18; }
+.go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; } .go button { font: 30px/1 Jersey, sans-serif; padding: 11px 20px; } .go button:first-child:not([hidden]), .go button[hidden] + button { background: var(--amber); color: var(--night); border-color: #fff0c0; }
+#end .in { width: min(860px, 100%); margin: 0 auto; padding: 44px 22px 60px; }
+#end h2 { font: clamp(46px, 9vw, 84px)/.9 Jersey, sans-serif; } #end h3 { font: 32px/1 Jersey, sans-serif; color: var(--amber); margin: 38px 0 14px; }
+.fates { display: grid; gap: 14px; } .fates div { display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: center; }
+.fates i { width: 72px; height: 72px; background-size: 560px 120px; image-rendering: pixelated; border: 2px solid var(--edge); background-color: #2c3658; background-position: -18px -18px; }
+.fates p { max-width: 60ch; }
+#end ul { padding: 0; list-style: none; display: grid; gap: 9px; } #end li { max-width: 68ch; }
+.ends { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); } .ends li { border: 2px solid #34406c; padding: 9px 13px; color: var(--dim); } .ends li.got { color: var(--ink); border-color: var(--edge); } .ends b { display: block; font: 25px/1.1 Jersey, sans-serif; } .ends .got b { color: var(--amber); }
+
+@media (max-height: 760px) { :root { --s: 2.5; } }
+@media (max-height: 640px), (max-width: 700px) { :root { --s: 2; } html, body { font-size: 22px; } #page p + p { margin-top: 8px; } #choices { gap: 6px; margin-top: 11px; } #choices button { padding: 5px 12px; } }
+@media (max-height: 460px) { :root { --s: 1; } html, body { font-size: 20px; } #panel { max-height: calc(100% - 52px); padding: 9px 16px 11px; } #game { padding-bottom: 8px; } }
+@media (max-width: 700px) and (orientation: portrait) {
+  #game { padding: 0 8px max(8px, env(safe-area-inset-bottom)); } #view { bottom: auto; height: calc(100% - var(--up, 300px) + 10px); min-height: 34vh; } #who { bottom: 8px; margin-left: calc(-50vw + 8px); } #panel { padding: 13px 15px 14px; max-height: 66vh; } #day { font-size: 23px; } .tools button { font-size: 19px; padding: 4px 9px; } #scene { object-position: 50% 50%; }
+}
+@media (prefers-reduced-motion: reduce) { *, #who { animation: none !important; transition: none !important; } }

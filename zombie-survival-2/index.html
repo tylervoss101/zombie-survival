@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zombie Survival 2: Please Hold</title>
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<main id="game" hidden>
+  <div id="view"><canvas id="scene" width="320" height="180" aria-hidden="true"></canvas><div id="who" aria-hidden="true"></div></div>
+  <header><span id="day"></span><span class="tools"><button id="back" type="button">Back</button><button id="sound" type="button">Sound on</button><button id="menu" type="button">Menu</button></span></header>
+  <section id="panel" aria-live="polite"><div id="page"></div><div id="choices"></div></section>
+  <div id="more" hidden aria-hidden="true">More below</div>
+</main>
+<div id="card" hidden></div>
+<div id="title"><div class="in">
+  <p class="over">Zombie Survival 2</p><h1>Please Hold</h1>
+  <p class="blurb">You wake up inside a dam with thirty strangers who are being very, very kind to you. Nobody will tell you why.</p>
+  <div class="go"><button id="resume" type="button" hidden>Continue</button><button id="start" type="button">New story</button><button id="found" type="button">Endings</button></div>
+</div></div>
+<div id="end" hidden><div class="in"></div></div>
+<script src="js/story.js"></script><script src="js/engine.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
+</body>
+</html>
