@@ -8,8 +8,8 @@
 </head>
 <body>
 <main id="game" hidden>
-  <div id="view"><canvas id="scene" width="320" height="180" aria-hidden="true"></canvas><div id="who" aria-hidden="true"></div></div>
-  <header><span id="day"></span><span class="tools"><button id="back" type="button">Back</button><button id="sound" type="button">Sound on</button><button id="menu" type="button">Menu</button></span></header>
+  <div id="view"><canvas id="scene" width="320" height="180" aria-hidden="true"></canvas></div>
+  <header><span id="day"></span><span id="where"></span><span class="tools"><button id="back" type="button">Back</button><button id="sound" type="button">Sound on</button><button id="menu" type="button">Menu</button></span></header>
   <section id="panel" aria-live="polite"><div id="page"></div><div id="choices"></div></section>
   <div id="more" hidden aria-hidden="true">More below</div>
 </main>
@@ -20,6 +20,6 @@
   <div class="go"><button id="resume" type="button" hidden>Continue</button><button id="start" type="button">New story</button><button id="found" type="button">Endings</button></div>
 </div></div>
 <div id="end" hidden><div class="in"></div></div>
-<script src="js/story.js"></script><script src="js/engine.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
+<script src="art/atlas.js"></script><script src="js/draw.js"></script><script src="js/story.js"></script><script src="js/engine.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script>
 </body>
 </html>
