@@ -11,7 +11,9 @@ Open `index.html` in any modern browser. There is nothing to install or build.
 | --- | --- |
 | Walk, crouch | Arrow keys, or A, D and S |
 | Use, talk, next | E, Space or Enter |
-| Attack | X or J |
+| Attack; three in a row sends them flying | X or J |
+| Dodge | Shift, or tap an arrow twice |
+| Stamp everyone DENIED, once the meter is full | R |
 | Dazzle with your light | Hold C or L |
 | Throw a fire bottle | F |
 | Switch weapon; pockets, people and papers | Q, I |
@@ -34,6 +36,7 @@ timers.
 | `js/play.js` | Walking, fighting, sneaking, climbing, talking, menus |
 | `js/draw.js` | Draws rooms from the sprite sheets, with parallax and stippled light |
 | `js/audio.js` | Sound, all synthesised |
+| `fonts/` | Jersey 10 and VT323, both under the SIL Open Font License |
 | `art/` | Every sprite, as Aseprite files and PNG sheets |
 | `tools/` | The pixel grids and drawing code behind `art/`, sent to Aseprite through [pixel-plugin](https://github.com/willibrandon/pixel-plugin) |
 

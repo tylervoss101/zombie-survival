@@ -5,8 +5,6 @@
 <title>Zombie Survival: Last Truck Out</title>
 <meta name="claude:search" content="A funny side-scrolling pixel art zombie survival game with a five-night branching story. You are Robin Pike, an insurance loss adjuster looking for your brother: run a camp by day (food, wall, truck, crafting), go out at night with companions who can die, fight zombies and bosses, find clues and reach one of 19 endings. Also: choose-your-own-adventure, retro 2D action, horror comedy, base building, sprite art.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=VT323&display=swap">
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -19,9 +17,12 @@
     <div id="camp" hidden></div><div id="pals" hidden></div>
     <div class="stat" hidden>Infection <b id="inf">0%</b></div>
     <div class="stat" hidden>Noise <div id="noise" role="img"></div></div>
-    <div class="tools"><button id="arm">Fists</button><button id="throw" hidden></button><button id="open">Pockets</button><button id="mute" aria-pressed="false">Sound on</button><button id="quit">Menu</button></div>
+    <div class="tools"><button id="arm">Fists</button><button id="throw" hidden></button><button id="ink" class="ink" hidden><i></i><span>Denied</span></button><button id="open">Pockets</button><button id="mute" aria-pressed="false">Sound on</button><button id="quit">Menu</button></div>
   </header>
   <div id="boss" hidden><b></b><div><i></i></div></div>
+  <div id="combo" aria-hidden="true" hidden><b></b><span></span></div>
+  <div id="pops" aria-hidden="true"></div>
+  <div id="stamp" aria-hidden="true" hidden>DENIED</div>
   <p id="bark" aria-hidden="true" hidden></p>
   <p id="toast" role="status" hidden></p>
   <section id="talk" aria-live="polite" hidden>
@@ -36,7 +37,8 @@
   <section id="over" hidden></section>
   <div id="pad">
     <button data-k="left" aria-label="Left"><i class="l"></i></button><button data-k="down" aria-label="Crouch"><i class="d"></i></button><button data-k="right" aria-label="Right"><i class="r"></i></button>
-    <span></span><button data-k="light" aria-label="Dazzle with your light">Light</button><button data-k="hit" aria-label="Attack">Hit</button>
+    <span></span>
+    <div class="acts"><button data-k="stamp" class="ink"><i></i><span>Denied</span></button><button data-k="light" aria-label="Dazzle with your light">Light</button><button data-k="dodge" aria-label="Dodge">Dodge</button><button data-k="hit" aria-label="Attack">Hit</button></div>
   </div>
 </main>
 <script src="js/core.js"></script>

@@ -24,6 +24,8 @@ var Sound = (() => {
     tread: () => burst('bandpass', 300 + Math.random() * 120, .1, .05),
     shot: () => { burst('lowpass', 1500, 1, .5); note('sine', 130, 30, .9, .35); burst('bandpass', 2600, .3, .12); },
     pop: () => { burst('lowpass', 2400, .5, .18); note('sine', 190, 60, .4, .14); },
+    thud: () => { note('sine', 120, 34, .9, .22); burst('lowpass', 900, .8, .2); burst('highpass', 2600, .25, .06); },
+    stamp: () => { note('sine', 90, 24, 1, .5); burst('lowpass', 500, 1, .35); burst('bandpass', 1700, .5, .08, .03); },
     clang: () => { note('square', 1240, 1180, .1, .16); note('triangle', 1870, 1800, .12, .22); burst('highpass', 3200, .2, .05); },
     blast: () => { burst('lowpass', 700, 1, .7); burst('highpass', 2400, .35, .35, .03); note('sine', 100, 28, .8, .5); },
     breath: () => { for (let i = 0; i < 4; i++) burst('bandpass', 700 + i * 260, .1 + i * .06, .5, i * .42); },

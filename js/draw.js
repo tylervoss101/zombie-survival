@@ -17,6 +17,9 @@ var Draw = (() => {
   function prop(n, x, y, f = 0) { const a = ATLAS.props[n], [sx, sy, w, h] = a[(f % a.length + a.length) % a.length]; x = Math.round(x - w / 2); if (x > view.w || x + w < 0) return; g.drawImage(img.props, sx, sy, w, h, x, Math.round(y - h), w, h); }
   function land(n, x, y, h0) { const [sx, sy, w, h] = ATLAS.land[n][0]; x = Math.round(x % w); if (x > 0) x -= w; for (; x < view.w; x += w) g.drawImage(img.land, sx, sy, w, h0 || h, x, Math.round(y), w, h0 || h); }
   function person(n, f, x, y, dir = 1, clip) { const [w, h, , mid, foot] = ATLAS.people[n]; x = Math.round(x); y = Math.round(y); if (x < -60 || x > view.w + 60) return; g.save(); g.translate(x, y - foot); if (dir < 0) g.scale(-1, 1); const k = clip || h; g.drawImage(img[n], f * w, 0, w, k, -mid, 0, w, k); g.restore(); }
+  /* the same sprite as a plain white shape, for the moment something is hit */
+  const whites = {}; function white(n) { if (whites[n]) return whites[n]; const c = document.createElement('canvas'), i = img[n]; c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff8d8'; x.fillRect(0, 0, c.width, c.height); return whites[n] = c; }
+  function flash(n, f, x, y, dir = 1) { const was = img[n]; img[n] = white(n); person(n, f, x, y, dir); img[n] = was; }
   const box = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 
   /* ---- light: a dark sheet with stippled holes ---- */
@@ -54,5 +57,5 @@ var Draw = (() => {
     if (s.ground) { land('ground_' + s.ground, -x, G - 3); if (G + 58 < view.h && !s.behind) box({ field: '#403038', forest: '#3a2733', road: '#3a2733', camp: '#3a2733' }[s.ground], 0, G + 56, view.w, view.h); }
     if (s.water && !s.behind) { water(G + s.water, x, view.h); if (s.ground) { box('#2a1b28', 0, G + s.water - 2, view.w, 2); } }
   }
-  return { ready, view, cam, g, resize, prop, size, land, person, box, lights, back, water, SET, LEVEL, SHADE, hex, get t() { return T; }, set t(v) { T = v; }, get tod() { return tod; }, set tod(v) { tod = v; } };
+  return { flash, ready, view, cam, g, resize, prop, size, land, person, box, lights, back, water, SET, LEVEL, SHADE, hex, get t() { return T; }, set t(v) { T = v; }, get tod() { return tod; }, set tod(v) { tod = v; } };
 })();

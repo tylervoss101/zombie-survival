@@ -25,7 +25,7 @@ var Core = (() => {
   function fresh() {
     return { node: 'clearing', hp: 5, inf: 0, noise: 0, time: 0, shells: 0, sick: 0, bitten: false,
       inv: [], n: {}, flags: {}, found: {}, log: [], trail: [], rabbit: '',
-      night: 1, day: 0, food: 2, scrap: 0, wall: 0, truck: 0, hours: 0, mood: 5, bombs: 0, strikes: 0, why: '', vest: 0, buddy: '', pals: {}, dead: [], pages: [], who: '', reply: [], told: {} };
+      night: 1, day: 0, food: 2, scrap: 0, wall: 0, truck: 0, hours: 0, mood: 5, bombs: 0, claim: 0, strikes: 0, why: '', vest: 0, buddy: '', pals: {}, dead: [], pages: [], who: '', reply: [], told: {} };
   }
   const has = (s, i) => s.inv.includes(i), many = (s, i) => has(s, i) ? s.n[i] || 1 : 0;
   const give = (s, ...is) => is.forEach(i => { if (!has(s, i)) { s.inv.push(i); s.n[i] = 1; } else if (ITEMS[i].stack) s.n[i] = many(s, i) + 1; });
