@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" data-watch="1">
+<head>
+<meta charset="utf-8">
+<title>The Last Lighthouse</title>
+<meta name="claude:search" content="A choose-your-own-adventure game, an eerie time-loop mystery told in text. The player keeps a lighthouse for one night that repeats, choosing which room to visit each watch, and what they learn is kept in a logbook for the next attempt. An illustrated cutaway lighthouse changes with the hour, tide and fog. Six endings. Also known as interactive fiction or a gamebook.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+DW+Pica&family=La+Belle+Aurore&family=Vollkorn:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<section id="scene" aria-label="Cutaway of the lighthouse on Skerrow Rock">
+<svg viewBox="0 0 400 600" aria-hidden="true">
+<defs>
+<linearGradient id="beamL" x1="1" x2="0"><stop stop-color="#ffe9a3" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/></linearGradient>
+<linearGradient id="seaG" x2="0" y2="1"><stop stop-color="#2d6a6c"/><stop offset="1" stop-color="#0c2f34"/></linearGradient>
+<clipPath id="tower"><path d="M150 134H250L272 442H128Z"/></clipPath>
+<clipPath id="cellarC"><path d="M150 458H252V530H150Z"/></clipPath>
+</defs>
+<g id="stars" fill="#f4f1dc"><circle cx="40" cy="60" r="1.4"/><circle cx="95" cy="130" r="1"/><circle cx="330" cy="50" r="1.5"/><circle cx="372" cy="150" r="1"/><circle cx="300" cy="190" r="1.2"/><circle cx="20" cy="220" r="1.2"/><circle cx="-90" cy="90" r="1.4"/><circle cx="-150" cy="190" r="1"/><circle cx="480" cy="80" r="1.4"/><circle cx="540" cy="200" r="1"/></g>
+<rect x="-900" y="392" width="2200" height="300" fill="#1c4a50"/>
+<path d="M-900 392H1300" stroke="#76a5a2" stroke-opacity=".5"/>
+<g id="ship"><g>
+<path d="M-62 -14H58L48 8H-54Z" fill="#0c1c20"/><path d="M-60 -10H56" stroke="#d8412f" stroke-width="2"/>
+<path d="M-36 -28H30V-14H-36Z" fill="#dfe5da"/><path d="M-22 -38H14V-28H-22Z" fill="#c4d0c6"/>
+<path d="M-12 -62H0V-38H-12Z" fill="#d8412f"/><path d="M-12 -62H0V-56H-12Z" fill="#0c1c20"/>
+<path d="M-48 -14V-58M42 -14V-54" stroke="#0c1c20" stroke-width="2"/>
+<g class="ports" fill="#ffe9a3"><circle cx="-28" cy="-21" r="2.6"/><circle cx="-16" cy="-21" r="2.6"/><circle cx="-4" cy="-21" r="2.6"/><circle cx="8" cy="-21" r="2.6"/><circle cx="20" cy="-21" r="2.6"/><circle cx="-48" cy="-60" r="3.4"/></g></g></g>
+<g fill="#0a2226"><path d="M-60 402l12-15 9 12 14-20 11 18 10-9 9 14Z"/><path d="M34 400l8-10 8 6 7-9 9 13Z"/></g>
+<g id="beam"><path d="M200 97L-420 20V176Z" fill="url(#beamL)"/></g>
+<path d="M8 600L30 506 66 492 104 452 128 440H276L372 440 392 478 384 520 420 600Z" fill="#23383a"/>
+<path d="M276 440H372L392 478 384 520 420 600H330L316 500Z" fill="#192a2d"/>
+<path d="M66 492L104 452 128 440H372" stroke="#5e7d78" stroke-width="2.5" fill="none"/>
+<path d="M150 134H250L272 442H128Z" fill="#e8ebe0"/>
+<g clip-path="url(#tower)"><path d="M100 222H300V292H100Z" fill="#d8412f"/><path d="M100 392H300V450H100Z" fill="#d8412f"/><path d="M226 120H300V450H238Z" fill="#0c2f34" opacity=".22"/></g>
+<path d="M196 292V228M204 292V228" stroke="#8f2719" stroke-width="1.5"/><path d="M186 286h9v-9h9v-9h9v-9h9v-9h9" stroke="#f0c9bd" stroke-width="2.5" fill="none"/>
+<path d="M190 442V408a10 10 0 0 1 20 0V442Z" fill="#17343a"/>
+<g class="room" data-room="lantern"><path class="wall" d="M170 124V74H230V124Z"/><path d="M164 74Q200 32 236 74Z" fill="#d8412f"/><path d="M200 48V34" stroke="#d8412f" stroke-width="4"/><circle cx="200" cy="33" r="4" fill="#d8412f"/>
+<path d="M184 124V112H216V124Z" fill="#17343a"/><ellipse cx="200" cy="97" rx="11" ry="16" fill="#bfe0d8" opacity=".55"/><ellipse cx="200" cy="97" rx="11" ry="16" fill="none" stroke="#e8f4ec"/><path d="M190 90h20M189 97h22M190 104h20" stroke="#e8f4ec" stroke-width=".8"/><circle id="flame" cx="200" cy="97" r="5"/>
+<path d="M185 74V124M215 74V124" stroke="#17343a" stroke-width="1.5"/><path d="M138 128H262V134H138Z" fill="#17343a"/><path d="M140 128V112H168M260 128V112H232M150 112V128M250 112V128" stroke="#17343a" stroke-width="1.6" fill="none"/></g>
+<g class="room" data-room="watch"><path class="wall" d="M156 146H244L248 214H152Z"/><path d="M160 192H192M164 192V214M188 192V214" stroke="#6b3a28" stroke-width="3.5"/><path d="M166 189l9-3 10 3v2h-19Z" fill="#f4f1dc"/><path d="M224 158H240V214H224Z" fill="#6b3a28"/><circle cx="232" cy="167" r="6" fill="#f4f1dc"/><path d="M232 167l4.5 0M232 167l2 -4" stroke="#17343a" stroke-width="1.2"/><path id="pend" d="M232 178V200" stroke="#e3c46a" stroke-width="1.6"/><circle id="bob" cx="232" cy="201" r="3" fill="#e3c46a"/></g>
+<g class="room" data-room="kitchen"><path class="wall" d="M145 304H255L261 384H139Z"/><path d="M150 350H172V384H150Z" fill="#17343a"/><path d="M158 350V304" stroke="#17343a" stroke-width="5"/><path d="M154 362H168V374H154Z" fill="#f08a4b"/><path d="M154 350q0-9 7-9t7 9Z" fill="#8fb0a8"/><path d="M212 362H246M216 362V384M242 362V384" stroke="#6b3a28" stroke-width="3.5"/><g id="cups" fill="#f4f1dc"><path d="M220 354h7v6h-7ZM233 354h7v6h-7Z"/></g><path d="M252 344V384M252 366H244" stroke="#6b3a28" stroke-width="2.5"/></g>
+<g class="room" data-room="cellar"><path class="wall" d="M150 458H252V530H150Z"/><path d="M222 480H246V530H222Z" fill="#5b6f6c"/><path d="M226 505h16" stroke="#e3c46a" stroke-width="4" stroke-dasharray="3 1.3"/><path d="M150 470h10v12h10v12h10v12h10v12h10v12" stroke="#7d9490" stroke-width="2.5" fill="none"/><g clip-path="url(#cellarC)"><rect id="flood" x="150" y="458" width="102" height="80" fill="#2d6a6c" opacity=".9"/></g></g>
+<g class="room" data-room="signal"><path class="wall" d="M292 402H352V440H292Z"/><path d="M286 402L322 382 358 402Z" fill="#d8412f"/><path d="M300 440V424H318V440Z" fill="#17343a"/><path d="M318 420L372 404V432L318 426Z" fill="#e3c46a"/><path d="M372 404V432" stroke="#8c7430" stroke-width="3"/></g>
+<g class="room" data-room="landing"><path class="wall hit" d="M18 440H98V512H18Z"/><path d="M26 494H84V501H26Z" fill="#6b3a28"/><path d="M34 501V560M76 501V560" stroke="#4b2a1e" stroke-width="5"/><path d="M80 448V494M80 448H52M52 448V462" stroke="#17343a" stroke-width="3" fill="none"/><g id="dinghy"><path d="M32 462H74L66 475H40Z" fill="#d8412f"/><path d="M32 462H74" stroke="#f4f1dc" stroke-width="2"/></g></g>
+<g id="you"><path d="M-7 0L-5 -17Q0 -21 5 -17L7 0Z" fill="#14272b"/><circle cy="-23" r="4.6" fill="#e9c4a3"/><path d="M-5 -24Q0 -32 5 -24Z" fill="#14272b"/><path d="M-4.5 -17.5H4.5L6 -13" stroke="#ffd34f" stroke-width="3" fill="none"/></g>
+<g id="sea"><path class="w1" d="M-900 0q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0V500H-900Z" fill="url(#seaG)"/></g>
+<g id="fog" fill="#c3d2cc"><path d="M-900 330Q-100 300 200 336T1300 326V400Q600 372 200 404T-900 396Z" opacity=".4"/><path d="M-900 420Q0 392 260 430T1300 414V520Q500 480 160 512T-900 500Z" opacity=".5"/><path d="M-900 190Q-60 170 180 200T1300 180V236Q500 214 200 240T-900 230Z" opacity=".25"/></g>
+</svg>
+<header><h1>The Last Lighthouse</h1><p id="hour">Night 1, six o'clock</p></header>
+</section>
+<section id="page">
+<nav><button id="book" type="button">Logbook</button><button id="sound" type="button" aria-pressed="false">Sound off</button></nav>
+<div id="story" tabindex="-1" aria-live="polite"><p>Lighting the lamp.</p></div>
+<div id="choices" role="group" aria-label="Your choices"></div>
+</section>
+</main>
+<dialog id="log" aria-labelledby="logh">
+<h2 id="logh" tabindex="-1">Inside the cover, in your own hand</h2>
+<ul id="notes"></ul>
+<h2>Ways the night has ended</h2>
+<ul id="ends"></ul>
+<footer><button id="shut" type="button">Close the logbook</button><button id="wipe" type="button">Start over from nothing</button></footer>
+</dialog>
+<script src="vendor/ink.js"></script>
+<script src="story.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

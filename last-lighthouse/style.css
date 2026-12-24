@@ -1,0 +1,61 @@
+:root{color-scheme:dark;--bg:#0d2a2e;--ink:#edf1e6;--dim:#9fbab4;--red:#e8543f;--lamp:#ffe9a3;--line:#2b5256;--s1:#35586b;--s2:#dd9384}
+[data-watch="2"]{--s1:#254859;--s2:#8d7184}[data-watch="3"]{--s1:#15363f;--s2:#3f6470}[data-watch="4"]{--s1:#0b2429;--s2:#24494d}[data-watch="5"]{--s1:#2a4448;--s2:#6d8785}[data-watch="6"]{--s1:#071a1e;--s2:#1c3b40}[data-watch="dawn"]{--s1:#6fb0bd;--s2:#fac7ae}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Vollkorn,Georgia,serif;overflow:hidden}
+main{height:100%;display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr)}
+#scene{position:relative;overflow:hidden;background:linear-gradient(var(--s1),var(--s2) 68%)}
+#scene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+header{position:absolute;inset:0 0 auto;padding:20px 24px;pointer-events:none;color:#fff;text-shadow:0 1px 8px #0008}
+h1{margin:0;font:400 clamp(26px,3vw,42px)/1.05 "IM Fell DW Pica",Georgia,serif;max-width:5em}
+header p{margin:6px 0 0;font-size:16px}
+#page{display:flex;flex-direction:column;height:100%;padding:14px clamp(16px,3.5vw,52px) 20px;overflow:hidden}
+nav{display:flex;gap:8px;justify-content:flex-end;flex:none}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:4px;min-height:44px;padding:6px 14px;cursor:pointer;text-align:start}
+button:hover{border-color:var(--lamp)}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+#story{flex:1;overflow-y:auto;padding:12px 8px 16px 0;outline:0;scrollbar-color:var(--line) transparent}
+#story p{margin:0 0 .85em;max-width:62ch}
+#story .old{color:var(--dim)}
+#story .did{color:var(--dim);font-style:italic;border-top:1px solid var(--line);padding-top:.8em;margin-top:1.2em}
+#story .log{font:26px/1.45 "La Belle Aurore",cursive;color:#1b2f52;background:#f2efdd;padding:14px 20px;border-radius:2px;transform:rotate(-.5deg);max-width:48ch}
+#story .old.log{opacity:.75}
+#story .plate{font-weight:600;letter-spacing:.06em;color:#cfe3c4}
+#story .ending{font:400 30px/1.15 "IM Fell DW Pica",Georgia,serif;color:var(--lamp);margin-top:.4em}
+#choices{flex:none;display:grid;gap:8px;max-height:52%;overflow-y:auto;padding:3px}
+#choices button{background:#163b40}
+#choices button:hover{background:#1e4c51}
+#choices.map{grid-template-columns:1fr 1fr}
+.wall{fill:#27494d;transition:fill .4s}.hit{fill:transparent!important}
+.room.here .wall{fill:#e6bd6d}.room.go{cursor:pointer}.room.go:hover .wall{fill:#5c8583}.room.go:hover .hit{fill:#fff2!important}
+#flame{fill:#ffb95e}[data-lamp=good] #flame{fill:#fff;r:8px}[data-lamp=out] #flame,[data-lamp=out] #beam{display:none}
+#beam{transform-origin:200px 97px;animation:turn 9s linear infinite;opacity:.5}[data-lamp=good] #beam{opacity:1}
+@keyframes turn{0%{transform:scaleX(1)}25%{transform:scaleX(.02)}50%{transform:scaleX(-1)}75%{transform:scaleX(-.02)}100%{transform:scaleX(1)}}
+#stars,#fog,#ship,#cups{opacity:0;transition:opacity 1.5s}
+[data-watch="2"] #stars{opacity:.5}[data-watch="3"] #stars,[data-watch="4"] #stars{opacity:1}
+[data-watch="5"] #fog{opacity:1}[data-watch="6"] #fog{opacity:.5}
+[data-watch="4"] #cups{opacity:1}
+#sea,#ship,#flood{transition:transform 2s,opacity 1.5s}
+#sea{transform:translateY(526px)}[data-watch="2"] #sea{transform:translateY(512px)}[data-watch="3"] #sea{transform:translateY(494px)}[data-watch="4"] #sea{transform:translateY(484px)}[data-watch="5"] #sea,[data-watch="6"] #sea{transform:translateY(510px)}
+#flood{transform:translateY(74px)}[data-watch="2"] #flood{transform:translateY(66px)}[data-watch="3"] #flood{transform:translateY(46px)}[data-watch="4"] #flood,[data-watch="5"] #flood,[data-watch="6"] #flood{transform:translateY(5px)}
+.w1{animation:swell 7s ease-in-out infinite alternate}@keyframes swell{to{transform:translate(60px,5px)}}
+#ship{transform:translate(0px,392px) scale(.25)}
+[data-ship=near] #ship{opacity:1;transform:translate(16px,391px) scale(.32)}
+[data-ship=near][data-watch="4"] #ship{transform:translate(28px,391px) scale(.45)}[data-ship=near][data-watch="5"] #ship{transform:translate(44px,392px) scale(.6)}
+[data-ship=wrecked] #ship{opacity:1;transform:translate(62px,398px) scale(.8) rotate(16deg)}[data-ship=wrecked] .ports{display:none}
+[data-ship=safe] #ship{opacity:1;transform:translate(338px,376px) scale(.8)}
+#fog,#sea,#you,#beam,#ship{pointer-events:none}
+#you{transition:transform .8s}
+dialog{width:min(620px,calc(100% - 24px));max-height:88%;overflow:auto;border:0;border-radius:4px;background:#f2efdd;color:#1b2f52;padding:26px clamp(18px,5vw,40px)}
+#logh{outline:0}
+dialog::backdrop{background:#04161acc}
+dialog h2{font:400 26px/1.15 "IM Fell DW Pica",Georgia,serif;margin:0 0 10px}
+dialog ul{list-style:none;margin:0 0 24px;padding:0}
+#notes li{font:23px/1.4 "La Belle Aurore",cursive;border-bottom:1px solid #1b2f5226;padding:5px 0}
+#ends li{padding:6px 0;border-bottom:1px solid #1b2f5226}#ends b{display:block}#ends .no{color:#58647a}
+dialog footer{display:flex;flex-wrap:wrap;gap:8px}dialog button{border-color:#1b2f5266}dialog button:hover{border-color:#1b2f52}dialog :focus-visible{outline-color:#c23a29}
+#shut{background:#1b2f52;color:#fff}#wipe.sure{background:#c23a29;color:#fff}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:33% minmax(0,1fr)}header{padding:12px 16px}h1{font-size:27px;max-width:4.5em}header p{max-width:7em;line-height:1.3}
+#page{padding-top:8px}#story .log{font-size:23px}#choices button{line-height:1.3;padding:6px 10px;font-size:16px}
+nav{position:absolute;top:10px;right:12px;flex-direction:column;align-items:flex-end}nav button{background:#0d2a2ecc;font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

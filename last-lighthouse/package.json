@@ -1,0 +1,7 @@
+{
+  "name": "last-lighthouse",
+  "private": true,
+  "description": "A choose-your-own-adventure in a lighthouse where the night keeps starting over",
+  "scripts": { "build": "node build.mjs", "test": "node build.mjs && node test.mjs" },
+  "devDependencies": { "inkjs": "2.4.1" }
+}
