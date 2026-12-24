@@ -3,11 +3,11 @@
   const $ = id => document.getElementById(id), { R, End } = Rooms, { view, cam, g, prop, person, box } = Draw;
   const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids.filter(k => k != null)); return e; };
   const KEY = 'zombie-survival-2', copy = o => JSON.parse(JSON.stringify(o)), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const mem = { ends: {}, run: null, past: [], relaxed: false, mute: false }; try { Object.assign(mem, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* start clean */ }
+  const mem = { ends: {}, run: null, past: [], tried: {}, relaxed: false, mute: false }; try { Object.assign(mem, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* start clean */ }
   const store = () => { mem.run = S && !Story[S.node].end ? S : null; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* play on without saving */ } };
   const endings = Object.keys(Story).filter(k => Story[k].end), count = () => endings.filter(k => mem.ends[k]).length;
   const still = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
-  let S = null, L = null, mode = 'title', hold = {}, options = [], lines = null, panel = null, fuse = null, wipe = 0, stop = 0, bagOpen = false, menuAt = 0, last = 0, shown = {};
+  let S = null, L = null, mode = 'title', hold = {}, options = [], lines = null, panel = null, fuse = null, wipe = 0, stop = 0, bagOpen = false, menuAt = 0, last = 0, acts = [];
 
   /* ================================================================ icons and the bar along the top */
   const ITEM = ['bandage', 'can', 'water', 'antiviral', 'twinkie', 'shotgun', 'machete', 'oar', 'flare', 'band', 'notes', 'photo', 'letter'], UI = ['heart', 'empty', 'walk', 'walk2', 'truck', 'rabbit'];
@@ -25,59 +25,54 @@
     const b = $('bag'); b.hidden = !bagOpen; if (!bagOpen) return; let pick = b.dataset.pick; if (!S.inv.includes(pick)) pick = S.inv[0];
     const row = el('div', { className: 'grid' }, ...S.inv.map(i => el('button', { className: 'item', 'aria-label': Core.ITEMS[i].name, 'aria-pressed': String(i === pick), onclick() { b.dataset.pick = i; Sound.play('click'); bag(); } }, icon(i)))), it = Core.ITEMS[pick];
     b.replaceChildren(el('h2', {}, S.inv.length ? 'Your pockets' : 'Your pockets are empty'), row, ...(it ? [el('h3', {}, it.name + (pick === 'shotgun' ? `, ${S.shells} shells` : '')), el('p', {}, it.text)] : []),
-      ...(it && it.use ? [el('button', { className: 'choice', onclick() { Core.use(S, pick, Story); const l = S.log.at(-1); bagOpen = false; bag(); Sound.play('find'); hud(); store(); say([l.text]); } }, it.use)] : []), el('button', { className: 'choice', onclick() { bagOpen = false; bag(); } }, 'Close'));
+      ...(it && it.use ? [el('button', { className: 'choice', onclick() { Core.use(S, pick, Story); const l = S.log.at(-1); bagOpen = false; bag(); Sound.play('find'); hud(); store(); say([l.text], ready, L.calm); } }, it.use)] : []), el('button', { className: 'choice', onclick() { bagOpen = false; bag(); } }, 'Close'));
     b.querySelector('button').focus();
   }
   let toastAt = 0; const toast = (t, ms = 2600) => { $('toast').textContent = t; $('toast').hidden = false; toastAt = performance.now() + ms; };
 
   /* ================================================================ talking */
   const face = t => !/[“”]/.test(t) || !L ? null : (L.cast.find(c => /wade|dana/.test(c.n)) || {}).n;
-  /* Shows pages one at a time, then calls next. A page is text, or {t, title, got}. */
-  function say(pages, next) { lines = { pages: pages.map(p => typeof p === 'string' ? { t: p } : p), i: 0, n: 0, next, at: performance.now() }; mode = 'talk'; hold = {}; $('talk').hidden = false; $('menu').replaceChildren(); options = []; tip(null); verbs(); page(); }
+  /* Shows pages one at a time, then calls next. A page is text, or {t, title, got, because}.
+     With stay, the last page stays up and the choices appear under the scene while it types. */
+  function say(pages, next, stay) { lines = { pages: pages.map(p => typeof p === 'string' ? { t: p } : p), i: 0, n: 0, next, stay, at: performance.now() }; mode = 'talk'; hold = {}; $('talk').hidden = false; $('menu').replaceChildren(); options = []; tip(null); wipeList(); hud(); page(); }
   function page() {
     const p = lines.pages[lines.i], who = face(p.t), f = $('face'); lines.n = 0; f.hidden = !who && !p.icon; f.className = who ? 'who' : 'got'; f.style.cssText = who ? `background-image:url(art/${who}.png);background-size:${ATLAS.people[who][0] * (who === 'wade' ? 9 : 2) * 4}px auto;background-position:-76px -48px` : '';
     f.replaceChildren(...(p.icon ? [icon(p.icon)] : [])); $('name').textContent = p.title || (who === 'wade' ? 'Wade' : who ? 'Dana' : ''); $('name').hidden = !$('name').textContent;
-    $('text').replaceChildren(el('span', { className: 'on' }), el('span', { className: 'off' }, p.t)); lines.full = p.t; $('more').hidden = false; lines.at = performance.now();
+    $('text').replaceChildren(el('span', { className: 'on' }), el('span', { className: 'off' }, p.t)); lines.full = p.t; $('because').textContent = p.because || ''; $('because').hidden = !p.because; $('more').hidden = false; lines.at = performance.now();
+    if (lines.stay && lines.i === lines.pages.length - 1) { lines.last = 1; $('more').hidden = true; ready(); }
   }
   function type(dt) { if (!lines || lines.n >= lines.full.length) return; lines.n = still.matches ? 1e9 : lines.n + dt * 62; const k = Math.floor(lines.n); $('text').firstChild.textContent = lines.full.slice(0, k); $('text').lastChild.textContent = lines.full.slice(k); }
   function advance() {
     if (!lines || performance.now() - lines.at < 90) return; if (lines.n < lines.full.length) { lines.n = lines.full.length; $('text').firstChild.textContent = lines.full; $('text').lastChild.textContent = ''; return; }
-    if (lines.waiting) return; Sound.play('click'); if (++lines.i < lines.pages.length) return page(); const f = lines.next; lines = null; $('talk').hidden = true; mode = 'free'; if (f) f(); else ready();
+    if (lines.last) return; Sound.play('click'); if (++lines.i < lines.pages.length) return page(); const f = lines.next; lines = null; $('talk').hidden = true; mode = 'free'; if (f) f(); else ready();
   }
-  /* Leaves the last page up with a list under it. */
-  function ask(list, sec, end) {
-    options = list; menuAt = performance.now(); mode = 'menu'; $('talk').hidden = false; $('more').hidden = true; tip(null); verbs();
-    const name = Story[S.node].name && !Story[S.node].end ? el('input', { type: 'text', id: 'pet', maxLength: 18, value: S.rabbit, placeholder: 'Name the rabbit', autocomplete: 'off', 'aria-label': 'Name the rabbit', oninput() { S.rabbit = this.value.trim(); store(); } }) : null;
-    $('menu').replaceChildren(...(name ? [name] : []), ...list.map((c, i) => { const no = c.need && Core.missing(S, c); return el('button', { className: 'choice', disabled: !!(no && no.length), onclick() { if (performance.now() - menuAt > 220) chosen(c); } }, el('kbd', {}, String(i + 1)), el('span', {}, c.t), no && no.length ? el('small', {}, 'Needs ' + no.map(m => Core.ITEMS[m].name.toLowerCase()).join(' and ')) : c.cost >= 30 ? el('small', {}, c.cost >= 60 ? `${Math.floor(c.cost / 60)} h${c.cost % 60 ? ` ${c.cost % 60} min` : ''}` : `${c.cost} min`) : null); }));
-    if (!touch.matches || name) (name || $('menu').querySelector('button:not(:disabled)')).focus(); if (sec && !mem.relaxed) { fuse = { left: sec, sec, end }; Sound.pulse(true); }
-  }
-  const snuff = () => { if (fuse) Sound.pulse(false); fuse = null; $('fuse').hidden = true; };
-  function chosen(c) { snuff(); $('talk').hidden = true; $('menu').replaceChildren(); options = []; Sound.play('click'); if (c.go) c.go(); else take(c); }
+  const snuff = () => { if (fuse) Sound.pulse(false); fuse = null; if ($('fuse')) $('fuse').hidden = true; };
 
   /* ================================================================ moving through the story */
   const choices = () => { const n = Story[S.node]; return n.choices ? n.choices(S) : []; }, find = re => choices().find(c => re.test(c.t));
-  function push(did) { mem.past.push({ s: copy(S), did }); if (mem.past.length > 80) mem.past.shift(); }
+  function push(did, side) { mem.past.push({ s: copy(S), did, side }); if (mem.past.length > 80) mem.past.shift(); }
   function take(c) {
     if (!c) return false; const no = Core.missing(S, c); if (no.length) { toast(`You need ${no.map(i => ({ oar: 'an oar', shotgun: 'a gun', machete: 'a blade' })[i] || Core.ITEMS[i].name.toLowerCase()).join(' and ')} for that.`); Sound.play('empty'); return false; }
-    const was = S.node; push(c.t); if (c.cost >= 20) Sound.play('step'); Core.choose(S, c, Story); arrive(was); return true;
+    const was = S.node; push(c.t); mem.tried[was + '>' + c.t] = 1; if (c.cost >= 20) Sound.play('step'); Core.choose(S, c, Story); arrive(was); return true;
   }
   function outcome(to, did) { const was = S.node; if (did) push(did); Core.enter(S, Core.doom(S) || to, Story); arrive(was); }
   const tod = () => { const t = S.time; return t < 75 ? 'dusk' : t < 465 ? 'night' : 'dawn'; };
 
   function build(id, was) {
     const r = R[id], at = typeof r.at === 'object' ? r.at[was] ?? r.at._ : r.at, v = (f, d) => typeof f === 'function' ? f(S) : f || d;
-    L = { id, r, w: r.w, t: 0, props: r.props || [], lights: r.lights || [], cast: [], zs: [], bits: [], things: [], pl: { x: at, dir: r.left && !r.right || at > r.w * .6 ? -1 : 1, vx: 0, t: 0, hurt: 0, act: null, cd: 0, crouch: false, hits: 0, shine: 0, walk: 0, down: 0 }, battery: 1, kills: 0 };
+    L = { id, r, w: r.w, t: 0, props: r.props || [], lights: r.lights || [], cast: [], zs: [], bits: [], things: [], calm: true, pl: { x: at, dir: r.left && !r.right || at > r.w * .6 ? -1 : 1, vx: 0, t: 0, hurt: 0, act: null, cd: 0, crouch: false, hits: 0, shine: 0, walk: 0, down: 0 }, battery: 1, kills: 0 };
     for (const [k, x] of v(r.foes, [])) foe(k, x, r.doze); for (const [n, x, d] of v(r.cast, [])) L.cast.push({ n, x, dir: d, t: rnd(0, 9) });
+    if (r.post) L.zs = L.zs.filter(z => !(S.dealt || {})[id + z.k]); if (r.post) for (const z of L.zs) { z.post = 1; if (Math.abs(z.x - at) < 110) z.x = at + (at > r.w / 2 ? -110 : 110); }
     if (r.wade) L.cast.push({ n: 'wade', x: r.wade, dir: 1, t: 0, roam: r.wade }); for (const [k, x] of r.watch || []) typeof k === 'string' ? L.cast.push({ n: k, x, dir: 1, t: 0, watch: 1 }) : L.zs.push({ k, x, dir: Math.random() < .5 ? 1 : -1, hp: 3, st: 'sleep', t: rnd(0, 9), v: 0 });
     cam.x = clamp(L.pl.x - view.w / 2, 0, Math.max(0, L.w - view.w));
   }
   function foe(k, x, doze) { const big = k === 'brute'; L.zs.push({ k, x, dir: x > L.pl.x ? -1 : 1, hp: big ? 4 : 3, st: doze ? 'doze' : 'walk', t: rnd(0, 9), v: (big ? 21 : rnd(19, 29)) * (L.r.slow ? .8 : 1), cd: 0, stun: 0 }); }
 
   function arrive(was) {
-    const n = Story[S.node]; snuff(); lines = null; panel = null; bagOpen = false; $('bag').hidden = true; $('talk').hidden = true; $('over').hidden = true; tip(null); $('verbs').replaceChildren(); $('panel').replaceChildren();
+    const n = Story[S.node]; snuff(); lines = null; panel = null; bagOpen = false; $('bag').hidden = true; $('talk').hidden = true; $('over').hidden = true; tip(null); wipeList(); $('panel').replaceChildren();
     if (n.end) return ending(n); const r = R[S.node], base = r.from || S.node, keep = L && r.from && L.id === base; Draw.tod = tod();
     if (!keep) { build(base, was); wipe = 1; if (r.from) L.pl.hits = 0; }
-    L.node = S.node; L.rule = r; L.pl.hits = r.live && keep ? L.pl.hits : 0; L.fought = false; L.menu = r.menu; L.things = r.talk || r.live || r.panel ? r.talk ? L.things.map(t => ({ ...t, off: 1 })) : L.things : (r.things || []).map(t => ({ ...t }));
+    L.node = S.node; L.rule = r; L.pl.hits = r.live && keep ? L.pl.hits : 0; L.menu = r.menu; L.go = L.block = L.scrap = L.left = null; L.brawl = 0; L.pl.pose = null; L.calm = !(r.live || r.sneak || r.climb || r.panel); L.things = r.talk || r.live || r.panel ? r.talk ? L.things.map(t => ({ ...t, off: 1 })) : L.things : (r.things || []).map(t => ({ ...t }));
     if (!keep && r.from && !L.things.length) L.things = (R[base].things || []).map(t => ({ ...t, off: 1 }));
     if (r.waves && !(r.live && keep && L.wave)) L.wave = { left: r.waves.sec, next: r.waves.wait || .4, out: 0 }; else if (r.waves) L.wave.left = r.waves.sec; else L.wave = null; if (r.live) { L.zs.forEach(z => { if (z.st === 'doze') z.st = 'walk'; }); if (r.waves) L.kills = 0; }
     L.sneak = r.sneak ? { phase: 0, left: 1.8, heat: 0 } : null; L.spy = 0; if (r.climb) L.climb = { y: 0, side: 1, miss: 0, n: 0, hit: 0, limbs: Array.from({ length: 8 }, (_, i) => ({ y: 70 + i * 56, side: Math.random() < .5 ? 1 : -1 })) };
@@ -87,30 +82,95 @@
     if (['woods', 'ambush', 'horde', 'smoke', 'chased'].includes(S.node)) { Sound.play('groan'); cam.shake = 3; } if (['ambushlost', 'bridgelost', 'cellarlost', 'ditchlost', 'smokerun'].includes(S.node)) { Sound.play('hit'); cam.shake = 5; L.pl.hurt = .6; }
     if (S.node === 'bridgelost') L.pl.wet = 1; Sound.wild = !Draw.SET[L.r.set].wall && L.r.set !== 'camp'; hud(); store(); hold = {};
     const words = n.text(S).map(t => t[0].toUpperCase() + t.slice(1)); if (r.climb) words.splice(0, 9, 'You climb by yourself. The dead branches won’t hold you.', 'Press left or right to swing round the trunk and miss them.');
-    if (r.live) { mode = 'free'; toast(r.goal, 3600); return ready(); }
-    say([{ t: words[0], title: n.title }, ...words.slice(1)], () => {
-      if (r.panel) return Panels[n.game.type](n.game); if (r.talk) return prompt_(n); if (r.sneak) toast(r.sneak.tall ? 'Walk to the truck while she reads.' : 'Move while they look away. Freeze when they look.', 5000); else if (r.goal) toast(r.goal, 5200); ready();
-    }); if (r.talk) lines.keep = 1;
+    S.told = S.told || {}; const why = n.because && n.because(S), because = why && !S.told[why] ? why : ''; if (why) S.told[why] = 1;
+    if (r.live) { toast(r.goal, 3600); return ready(); }
+    say([{ t: words[0], title: n.title, because }, ...words.slice(1)], () => {
+      if (r.panel) return Panels[n.game.type](n.game); if (r.sneak) toast(r.sneak.tall ? 'Walk to the truck while she reads.' : 'Move while they look away. Freeze when they look.', 5000); ready();
+    }, L.calm);
   }
-  /* A conversation: the list goes under its last line. */
-  function prompt_(n) { const p = n.text(S).at(-1); $('talk').hidden = false; $('name').hidden = true; $('text').textContent = p[0].toUpperCase() + p.slice(1); ask(choices(), n.timer && n.timer.sec, () => { push('Ran out of time'); outcome(n.timer.to); }); }
-  function ready() { mode = 'free'; verbs(); hud(); }
-  function verbs() { const r = L && L.rule; $('verbs').replaceChildren(...(mode === 'free' && r && r.verbs || []).map(find_ => find(find_)).filter(Boolean).map((c, i) => el('button', { className: 'choice', onclick(e) { e.currentTarget.blur(); take(c); } }, el('kbd', {}, String(i + 1)), c.t))); }
+  function ready() { mode = 'free'; hud(); if (L.calm) offer(); else { wipeList(); if (!lines || lines.last) { lines = null; $('talk').hidden = true; } } }
+
+  /* ================================================================ the choices
+     Everything you can do here, as a numbered list under the scene. The same numbers float over the things
+     themselves. Picking one makes him walk over and do it. Each act has:
+       t, hints, need     what the list says     c or p    the story choice or the search behind it
+       x(), y             where its number floats     plan()   how he does it: where to walk, a pose, what happens then */
+  const foeNear = () => L.zs.filter(z => z.st !== 'dead' && z.st !== 'fall').sort((a, b) => Math.abs(a.x - L.pl.x) - Math.abs(b.x - L.pl.x))[0];
+  const span = m => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`, KIND = { strike: 'a fight', shoot: 'a gunfight', sneak: 'sneaking', keypad: 'three digits' };
+  function hints(c) { const g = Story[c.to].game, loudly = c.noise >= 1 && !(g && g.type === 'shoot'); return [g && (g.climb ? 'climbing' : KIND[g.type]), c.risk, loudly && c.risk !== 'noisy' && 'noisy', c.cost >= 10 && span(c.cost)].filter(Boolean); }
+  /* How a choice is carried out depends on what it is tied to in the room. */
+  function how(c) {
+    const r = L.rule, p = L.pl, is = f => f && f.test(c.t), go = () => take(c), w = L.cast.find(q => q.roam), best = () => { arm = Core.has(S, 'machete') ? 'machete' : 'fists'; hud(); };
+    if (r.talk) { const next = R[c.to], away = !Story[c.to].end && next && (next.from || c.to) !== L.id, d = r.out || (p.x > L.w - 60 ? -1 : 1), x = clamp(p.x + d * 80, 8, L.w - 8); return { plan: () => away && L.r.set !== 'boat' ? { x: () => x, then: go } : { x: () => p.x, wait: .12, then: go } }; }
+    if (is(r.left)) return { x: () => 12, y: 40, edge: -1, plan: () => ({ x: () => 0, near: 6, then: go }) };
+    if (is(r.right)) return { x: () => L.w - 12, y: 40, edge: 1, plan: () => ({ x: () => L.w, near: 6, then: go }) };
+    const t = L.things.find(t => t.menu || is(t.pick)); if (t) return { x: () => t.x, y: high(t), thing: t, plan: () => ({ x: () => t.x, near: t.menu ? 28 : 3, pose: t.menu ? null : low(t), wait: t.menu ? .1 : .4, then: go }) };
+    if (w && is(r.crouch)) return { x: () => L.w - 12, y: 40, edge: 1, plan: () => ({ x: () => p.x, pose: 'low', wait: .5, then: go }) };
+    if (w) { const gun = Core.has(S, 'shotgun') && S.shells; return { x: () => w.x, y: 62, plan: () => /^Attack/.test(c.t) ? gun ? { x: () => p.x, face: w, start: () => { arm = 'shotgun'; hud(); p.act = { k: 'shotgun', t: 0, show: 1 }; Sound.play('shot'); cam.shake = 5; L.flash = .09; }, wait: .5, then: go } : { x: () => w.x, near: 60, fast: 1, then: go } : /behind/.test(c.t) ? { x: () => w.x, near: 14, crouch: 1, then: go } : { x: () => p.x, face: w, pose: 'reach', wait: .6, then: go } }; }
+    const over = () => (foeNear() || p).x;
+    if (is(r.shine)) return { x: over, y: 78, plan: () => ({ x: () => p.x, face: foeNear(), light: 1, wait: 1, then: go }) };
+    if (is(r.shoot)) return { x: over, y: 64, plan: () => ({ x: () => p.x, face: foeNear(), start: () => { arm = 'shotgun'; hud(); }, wait: .15, then: go }) };
+    if (is(r.attack)) return { x: over, y: 64, plan: () => ({ x: over, near: 46, fast: 1, start: best, then: r.brawl ? () => { L.brawl = 1; act('Thirty of them. One of you. Swing.'); } : go }) };
+    return { x: () => p.x, y: 58, plan: () => ({ x: () => p.x, face: foeNear(), pose: 'reach', wait: .5, then: go }) };
+  }
+  const high = t => clamp((t.y || 0) + (t.art ? Draw.size(t.art)[1] : 34) + 6, 40, 84), low = t => (t.y || 0) > 24 || t.art && Draw.size(t.art)[1] > 44 ? 'reach' : 'low';
+  /* The calm is over: put the list away and play it out by hand. */
+  function act(goal) { L.calm = false; L.go = null; L.pl.pose = null; snuff(); lines = null; $('talk').hidden = true; wipeList(); hold = {}; toast(goal, 3600); }
+  function list_() {
+    if (L.block) return blocked(L.block); const n = Story[S.node];
+    return [...choices().map(c => ({ c, t: c.t, hints: hints(c), need: Core.missing(S, c), ...how(c) })),
+      ...(L.rule.talk ? [] : L.things).filter(t => t.spot && !t.gone && !S.found[S.node + ':' + t.spot]).map(t => { const p = (n.spots || []).find(p => p.id === t.spot); return { p, t: p.do, look: 1, secret: t.secret, thing: t, hints: ['10 min'], need: [], x: () => t.x, y: high(t), plan: () => ({ x: () => t.x, pose: low(t), wait: .4, then: () => search(t, p) }) }; })];
+  }
+  /* A zombie is standing between you and where you were going. */
+  function blocked({ z, go }) {
+    /* once dealt with, that one stays dealt with for the night */
+    const deal = () => { S.dealt = { ...S.dealt, [L.id + z.k]: 1 }; store(); }, on = () => { deal(); L.block = null; offer(); L.go = go; mark_(); }, at = { x: () => z.x, y: 64, need: [] };
+    return [
+      { ...at, t: 'Fight it', hints: ['a fight'], plan: () => ({ x: () => L.pl.x, wait: .05, then() { push('Fought the one in the way', 1); deal(); L.block = null; z.post = 0; z.cd = .5; if (arm !== 'shotgun' || !S.shells) { arm = Core.has(S, 'machete') ? 'machete' : 'fists'; hud(); } act('Hit it, then step back before it bites.'); L.scrap = { z, go }; } }) },
+      { ...at, t: 'Shove past it', hints: ['costs a heart'], plan: () => ({ x: () => z.x, near: 20, fast: 1, then() { push('Shoved past one', 1); Core.hurt(S, 1); L.pl.hurt = .7; cam.shake = 5; Sound.play('hit'); blood(L.pl.x, 24, L.pl.dir, 6); z.passed = 1; hud(); store(); const d = Core.doom(S); if (d) return outcome(d); on(); } }) },
+      { ...at, t: 'Stand very still until it wanders off', hints: [span(20)], plan: () => ({ x: () => L.pl.x, pose: 'low', wait: .8, then() { push('Waited for one to wander off', 1); Core.pass(S, 20); L.zs = L.zs.filter(q => q !== z); wipe = 1; Sound.play('step'); hud(); store(); const d = Core.doom(S); if (d) return outcome(d); on(); } }) }];
+  }
+  function meet(z) { L.block = { z, go: L.go }; L.go = null; hold = {}; L.pl.pose = null; Sound.play('groan'); say(['One of them is standing in your way. It hasn’t decided what you are yet.'], ready, true); }
+
+  const wipeList = () => { acts = []; $('choices').replaceChildren(); $('tags').replaceChildren(); $('choices').hidden = true; };
+  function offer() {
+    const n = Story[S.node], had = $('choices').contains(document.activeElement); acts = list_(); menuAt = performance.now(); L.go = null; let k = 0;
+    const name = n.name ? el('input', { type: 'text', id: 'pet', maxLength: 18, value: S.rabbit, placeholder: 'Name the rabbit', autocomplete: 'off', 'aria-label': 'Name the rabbit', oninput() { S.rabbit = this.value.trim(); store(); } }) : null, listed = acts.filter(a => !a.secret);
+    for (const a of listed) {
+      const no = a.need.length, why = no ? 'you need ' + a.need.map(m => ({ oar: 'an oar', shotgun: 'a gun', machete: 'a machete', flare: 'a flare gun', antiviral: 'antivirals', twinkie: 'something sweet', band: 'your wristband', notes: 'proof' })[m] || Core.ITEMS[m].name.toLowerCase()).join(' and ') : a.hints.join(', '); a.k = ++k;
+      a.row = el('button', { className: 'choice' + (a.look ? ' look' : ''), disabled: !!no, onclick() { this.blur(); pick(a); } }, el('kbd', {}, String(k)), el('span', {}, a.t), why ? el('small', {}, why) : null);
+      if (a.x) a.tag = el('button', { className: 'tag' + (no ? ' no' : '') + (a.look ? ' look' : ''), tabIndex: -1, 'aria-hidden': 'true', onclick() { this.blur(); pick(a); } }, String(k));
+    }
+    $('choices').hidden = false; $('choices').className = listed.length > 3 ? 'two' : ''; $('choices').replaceChildren(el('div', { id: 'fuse', hidden: true }, el('i')), ...(name ? [name] : []), ...listed.map(a => a.row)); $('tags').replaceChildren(...listed.map(a => a.tag).filter(Boolean)); if (name && !touch.matches) name.focus(); else if (had) a11y();
+    if (n.timer && !mem.relaxed && !L.block) { const sec = n.timer.sec * 1.6; fuse = { left: L.left || sec, sec, end() { push('Ran out of time', 1); outcome(n.timer.to); } }; Sound.pulse(true); }
+  }
+  const a11y = () => { const b = $('choices').querySelector('.choice:not(:disabled)'); if (b) b.focus(); };
+  function pick(a) {
+    if (mode !== 'free' || !L || !L.calm || bagOpen || performance.now() - menuAt < 200 || L.go && L.go.firm) return; Sound.start(); if (a.need.length) return void Sound.play('empty'); Sound.play('click');
+    const firm = !!fuse || L.rule.talk || !!L.block; snuff(); lines = null; $('talk').hidden = true; tip(null); L.pl.pose = null; const o = a.plan(), far = Math.abs(o.x() - L.pl.x); L.go = { near: 3, wait: 0, ...o, a, firm, t: 0, v: o.crouch ? 60 : clamp(far / 1.5, o.fast ? 130 : 90, 210) }; mark_();
+  }
+  function mark_() { for (const a of acts) for (const e of [a.row, a.tag]) if (e) { e.classList.toggle('going', !!L.go && L.go.a === a); e.classList.toggle('not', !!L.go && L.go.a !== a); } }
+  /* Where each number floats, every frame. Things off screen keep theirs at the edge you would walk towards. */
+  function tags() {
+    if (!acts.length) return; const c = view.css, W = view.w * c, feet = view.gy * c, talk = $('talk').hidden ? 60 : $('talk').getBoundingClientRect().bottom + 6, size = 38, now = near(), here = {}, side = { '-1': [], 1: [] }, done = [];
+    const put = (a, l, t) => { a.tag.style.transform = `translate(${Math.round(l)}px, ${Math.round(t)}px)`; };
+    for (const a of acts) { if (!a.tag) continue; const x = (a.x() - cam.x) * c, off = x < 8 ? -1 : x > W - 8 ? 1 : 0; a.tag.classList.toggle('near', !!now && now.a === a); a.tag.classList.toggle('off-l', off < 0); a.tag.classList.toggle('off-r', off > 0); if (off) side[off].push(a); else { const k = Math.round(a.x()), g = here[k] = here[k] || { x, y: 0, as: [] }; g.as.push(a); g.y = Math.max(g.y, a.y); } }
+    for (const d of [-1, 1]) if (side[d].length) { const n = side[d].length, l = d < 0 ? 8 : W - size - 4, t = Math.max(talk, Math.min(feet - 40 * c - size, feet - 12 - n * size)); side[d].forEach((a, i) => put(a, l, t + i * size)); done.push({ l, w: size, t, h: n * size }); }
+    for (const g of Object.values(here)) {
+      const w = g.as.length * size, l = clamp(g.x - w / 2, 6, Math.max(6, W - w - 6)), want = Math.max(talk, feet - g.y * c - size), hits = t => done.find(d => l < d.l + d.w && d.l < l + w && t < d.t + d.h && d.t < t + size); let t = want;
+      for (let h; (h = hits(t)) && t >= talk;) t = h.t - size; if (t < talk) { t = want; for (let h; (h = hits(t));) t = h.t + h.h; }
+      done.push({ l, w, t, h: size }); g.as.forEach((a, i) => put(a, l + i * size, t));
+    }
+  }
   function search(t, p) {
-    push(p.label); const was = S.node, n = S.log.length, to = Core.search(S, p, Story); L.pl.act = null; if (to || S.node !== was) return arrive(was); Sound.play('find'); if (!t.keep) t.gone = 1; hud(); store();
-    const l = S.log[n]; if (l) say([{ t: l.text, icon: l.got[0] || (l.shells ? 'shotgun' : null), title: l.got.length || l.shells ? 'Found: ' + [...l.got.map(i => Core.ITEMS[i].name), ...(l.shells ? [`${l.shells} shells`] : [])].join(', ') : p.label }]);
+    push(p.do, 1); const was = S.node, n = S.log.length, to = Core.search(S, p, Story); L.pl.act = null; if (to || S.node !== was) return arrive(was); Sound.play('find'); if (!t.keep) t.gone = 1; hud(); store();
+    const l = S.log[n]; if (l) say([{ t: l.text, icon: l.got[0] || (l.shells ? 'shotgun' : null), title: l.got.length || l.shells ? 'Found: ' + [...l.got.map(i => Core.ITEMS[i].name), ...(l.shells ? [`${l.shells} shells`] : [])].join(', ') : p.label }], ready, true); else ready();
   }
 
   /* ================================================================ things you can use */
-  const spotOf = t => (Story[S.node].spots || []).find(p => p.id === t.spot);
   function near() {
-    if (!L || mode !== 'free' || L.rule.live || L.sneak || L.climb || L.pl.down) return null; let best = null;
-    for (const t of L.things) {
-      if (t.off || t.gone) continue; let label, go; if (t.spot) { if (S.found[S.node + ':' + t.spot]) continue; const p = spotOf(t); label = p.label; go = () => search(t, p); }
-      else if (t.menu) { label = t.label; go = () => { $('name').hidden = true; $('text').textContent = Story[S.node].text(S).at(-1); ask(choices()); }; } else { const c = find(t.pick); if (!c) continue; label = t.label || c.t; go = () => take(c); }
-      const d = Math.abs(t.x - L.pl.x); if (d < 27 && (!best || d < best.d - (t.pick ? 0 : 8))) best = { x: t.x, y: clamp((t.y || 0) + (t.art ? Draw.size(t.art)[1] : 34) + 8, 58, 80), label, go, d };
-    }
-    const w = L.menu && L.cast.find(c => c.roam); if (w && Math.abs(w.x - L.pl.x) < 74) best = { x: w.x, y: 62, label: 'Decide what to do', d: 0, go: () => { L.pl.dir = Math.sign(w.x - L.pl.x) || 1; $('name').hidden = true; $('text').textContent = 'He hasn’t noticed you yet. What do you do?'; ask(L.menu.map(find).filter(Boolean)); } };
+    if (!L || mode !== 'free' || !L.calm || L.go || L.block || L.rule.talk) return null; let best = null;
+    for (const a of acts) { if (!a.thing || a.need.length) continue; const d = Math.abs(a.thing.x - L.pl.x); if (d < 27 && (!best || d < best.d - (a.look ? 0 : 8))) best = { x: a.thing.x, y: clamp(a.y, 58, 80), label: a.t, a, d }; }
     return best;
   }
   let tipNow = null; function tip(t) { const e = $('tip'); if (!t) { e.hidden = true; tipNow = null; return; } if (!tipNow || tipNow.label !== t.label) $('tipt').textContent = t.label; tipNow = t; e.hidden = false; const c = view.css, W = e.offsetWidth / 2 + 6; e.style.left = clamp((t.x - cam.x) * c, W, view.w * c - W) + 'px'; e.style.top = Math.max(96, (view.gy - t.y) * c) + 'px'; }
@@ -119,7 +179,7 @@
   function hurtMe(z) {
     const p = L.pl, r = L.rule; if (p.hurt > 0 || p.down) return; p.hurt = 1.1; p.hits++; p.act = null; p.vx = z.dir * 150; cam.shake = 6; stop = .07; Sound.play('hit'); blood(p.x, 24, z.dir, 9);
     if (!r.soft) { Core.hurt(S, 1); if (r.bites) Core.bite(S, 8); if (!r.bites && !r.hits) toast('It scratched you.'); } hud(); const n = Story[S.node], d = Core.doom(S);
-    if (d || r.hits && p.hits >= r.hits) { p.down = .01; mode = 'busy'; const f = r.brawl && L.fought && find(r.attack); setTimeout(() => { if (L.pl !== p) return; if (d) outcome(d, 'Went down fighting'); else if (f) take(f); else outcome(n.game ? n.game.lose : r.lose || n.timer.to, n.title); }, 850); }
+    if (d || (r.live || L.brawl || L.loose) && r.hits && p.hits >= r.hits) { p.down = .01; mode = 'busy'; const f = L.brawl && find(r.attack); setTimeout(() => { if (L.pl !== p) return; if (d) outcome(d, 'Went down fighting'); else if (f) take(f); else outcome(n.game ? n.game.lose : r.lose || n.timer.to, n.title); }, 850); }
     else if (r.soft && r.hits) toast(r.hits - p.hits === 1 ? 'It nearly had you. You won’t get away with that again.' : 'Too close.');
   }
   function blood(x, y, dir, n) { for (let i = 0; i < n; i++) L.bits.push({ x, y: y + rnd(-6, 6), vx: dir * rnd(10, 90) + rnd(-20, 20), vy: rnd(20, 100), c: Math.random() < .6 ? '#8e2130' : '#c23a3a', s: Math.random() < .3 ? 2 : 1, l: 9 }); }
@@ -128,28 +188,27 @@
     if (z.hp <= 0) { z.st = 'fall'; L.kills++; cam.shake = Math.max(cam.shake, 2); }
   }
   function swing() {
-    const p = L.pl, r = L.rule; if (mode !== 'free' || L.sneak || L.climb || p.act || p.cd > 0 || p.hurt > .6) return; Sound.start();
-    if (arm === 'shotgun') { if (!S.shells) { Sound.play('empty'); toast('Empty. Switch weapon or run.'); p.cd = .3; return; } if (r.shoot && !fire0(r.shoot)) return; if (L.menu && r.attack) return void take(find(r.attack)); }
-    else if (L.menu && r.attack) { const w = L.cast.find(c => c.roam); if (w && Math.abs(w.x - p.x) < 74) return void take(find(r.attack)); }
+    const p = L.pl, r = L.rule; if (mode !== 'free' || L.sneak || L.climb) return; if (L.calm) { const a = acts.find(a => L.block ? a.t === 'Fight it' : a.c && r.attack && r.attack.test(a.c.t)); if (a) pick(a); return; } if (p.act || p.cd > 0 || p.hurt > .6) return; Sound.start();
+    if (arm === 'shotgun' && !S.shells) { Sound.play('empty'); toast('Empty. Switch weapon or run.'); p.cd = .3; return; }
     p.act = { k: arm, t: 0 }; if (arm !== 'shotgun') Sound.play('swing');
   }
-  /* The first shot is itself a choice in some places. */
-  function fire0(re) { const c = find(re); return !c || take(c); }
   function strike(k) {
     const p = L.pl, r = L.rule, live = L.zs.filter(z => z.st !== 'dead' && z.st !== 'fall'), ahead = z => (z.x - p.x) * p.dir;
     if (k === 'shotgun') {
       S.shells--; hud(); Sound.play('shot'); cam.shake = 5; p.vx = -p.dir * 60; L.flash = .09; for (let i = 0; i < 7; i++) L.bits.push({ x: p.x + p.dir * 34, y: 27, vx: p.dir * rnd(200, 420), vy: rnd(-40, 60), c: '#ffe9a8', s: 1, l: .16 }); L.bits.push({ x: p.x, y: 28, vx: -p.dir * 40, vy: 90, c: '#d2332e', s: 2, l: 9 });
-      if (!r.shoot && !r.live) Core.loud(S, 1); live.filter(z => ahead(z) > -4 && ahead(z) < 165).sort((a, b) => ahead(a) - ahead(b)).slice(0, 3).forEach((z, i) => harm(z, ahead(z) < 80 ? 3 - (i > 1) : 2, p.dir, 130)); L.zs.forEach(z => { if (z.st === 'doze') z.st = 'walk'; }); return;
+      if (!r.live) Core.loud(S, 1); live.filter(z => ahead(z) > -4 && ahead(z) < 165).sort((a, b) => ahead(a) - ahead(b)).slice(0, 3).forEach((z, i) => harm(z, ahead(z) < 80 ? 3 - (i > 1) : 2, p.dir, 130)); L.zs.forEach(z => { if (z.st === 'doze') z.st = 'walk'; }); return;
     }
-    const reach = k === 'machete' ? 38 : 29, got = live.filter(z => ahead(z) > -8 && ahead(z) < reach).sort((a, b) => ahead(a) - ahead(b)).slice(0, k === 'machete' ? 2 : 1); if (!got.length) return; L.fought = true;
-    got.forEach(z => harm(z, k === 'machete' ? 2 : 1, p.dir, z.k === 'brute' ? 60 : 95)); L.zs.forEach(z => { if (z.st === 'doze') z.st = 'walk'; }); const c = r.attack && !r.brawl && !L.menu && find(r.attack); if (c && !Core.missing(S, c).length) take(c);
+    const reach = k === 'machete' ? 38 : 29, got = live.filter(z => ahead(z) > -8 && ahead(z) < reach).sort((a, b) => ahead(a) - ahead(b)).slice(0, k === 'machete' ? 2 : 1); if (!got.length) return;
+    got.forEach(z => harm(z, k === 'machete' ? 2 : 1, p.dir, z.k === 'brute' ? 60 : 95)); L.zs.forEach(z => { if (z.st === 'doze') z.st = 'walk'; });
   }
   function foes(dt) {
     const p = L.pl, ease = mem.relaxed ? .65 : 1;
     for (const z of L.zs) {
       z.t += dt; z.stun = Math.max(0, z.stun - dt); if (z.kick) { z.x += z.kick * dt; z.kick *= Math.exp(-dt * 7); if (Math.abs(z.kick) < 4) z.kick = 0; }
-      if (z.st === 'fall') { if (z.t > .28) { z.st = 'dead'; Sound.play('step'); } continue; } if (z.st === 'dead' || z.st === 'sleep') continue; if (z.st === 'hurt') { if (z.t > .34) z.st = 'walk'; continue; } if (z.st === 'doze') { if (L.rule.wake && p.x > L.rule.wake) { z.st = 'walk'; if (!L.woke) { L.woke = 1; Sound.play('groan'); } } continue; }
-      if (z.stun) continue; const to = L.lure !== undefined ? L.lure : p.x, d = to - z.x, a = Math.abs(d); if (L.lure !== undefined) { if (a > 14 + z.v) { z.dir = Math.sign(d); z.x += z.dir * z.v * dt; } continue; } if (mode !== 'free') continue;
+      if (z.st === 'fall') { if (z.t > .28) { z.st = 'dead'; Sound.play('step'); } continue; } if (z.st === 'dead' || z.st === 'sleep') continue; if (z.st === 'hurt') { if (z.t > .34) z.st = 'walk'; continue; } if (z.st === 'doze') { if (!L.calm && L.rule.wake && p.x > L.rule.wake) { z.st = 'walk'; if (!L.woke) { L.woke = 1; Sound.play('groan'); } } continue; }
+      if (z.stun) continue; if (L.rule.talk && L.lure === undefined) continue; if (z.post) { z.t -= dt * .6; continue; } const to = L.lure !== undefined ? L.lure : p.x, d = to - z.x, a = Math.abs(d); if (L.lure !== undefined) { if (a > 14 + z.v) { z.dir = Math.sign(d); z.x += z.dir * z.v * dt; } continue; } if (mode !== 'free') continue;
+      /* while you are choosing they close in, but keep off until the time runs out */
+      if (L.calm) { z.dir = Math.sign(d) || 1; const k = fuse ? fuse.left / fuse.sec : .7, keep = 44 + 60 * k + L.zs.indexOf(z) % 5 * 15; if (a > keep && !L.go) z.x += z.dir * z.v * dt; else z.t -= dt * .7; continue; }
       if (z.st === 'reach') { if (z.t > (mem.relaxed ? .75 : .46)) { z.st = 'bite'; z.t = 0; z.x += z.dir * 5; if (a < 33 && Math.sign(d || z.dir) === z.dir) hurtMe(z); else Sound.play('swing'); } continue; }
       if (z.st === 'bite') { if (z.t > .3) { z.st = 'walk'; z.cd = rnd(.5, 1); } continue; }
       z.cd -= dt; z.dir = Math.sign(d) || 1; if (a < 27 && z.cd <= 0) { z.st = 'reach'; z.t = 0; if (Math.random() < .3) Sound.play('groan'); } else if (a > 20) { const crowd = L.zs.some(o => o !== z && o.st !== 'dead' && (o.x - z.x) * z.dir > 0 && Math.abs(o.x - z.x) < 11); z.x += z.dir * z.v * ease * (crowd ? .35 : 1) * dt; }
@@ -158,22 +217,25 @@
 
   /* ================================================================ one step of the world */
   function step(dt) {
-    L.t += dt; const p = L.pl, r = L.rule, free = mode === 'free', left = hold.left ? 1 : 0, right = hold.right ? 1 : 0; let mv = free && !p.down ? right - left : 0; p.t += dt; p.cd -= dt; p.hurt = Math.max(0, p.hurt - dt); if (p.down) p.down += dt; L.flash = Math.max(0, (L.flash || 0) - dt);
+    L.t += dt; const p = L.pl, r = L.rule, free = mode === 'free', left = hold.left ? 1 : 0, right = hold.right ? 1 : 0; let mv = free && !p.down && !L.block && !L.rule.talk ? right - left : 0; p.t += dt; p.cd -= dt; p.hurt = Math.max(0, p.hurt - dt); if (p.down) p.down += dt; L.flash = Math.max(0, (L.flash || 0) - dt);
     for (const b of L.bits) { b.l -= dt; if (b.y > -7 || b.vy > 0) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy -= 420 * dt; } else { b.vx = 0; } } L.bits = L.bits.filter(b => b.l > 0).slice(-160);
-    if (L.climb) return free && climb(dt, mv); const sn = L.sneak; p.crouch = !!(sn && !sn.done && !r.sneak.tall && !r.sneak.hang) || free && !!hold.down;
-    if (p.act) { const a = p.act, was = a.t; a.t += dt; const hit = a.k === 'shotgun' ? .03 : .13; if (was < hit && a.t >= hit) strike(a.k); if (p.act === a && a.t > (a.k === 'shotgun' ? .42 : .34)) { p.act = null; p.cd = a.k === 'shotgun' ? .3 : .06; } mv *= .25; }
+    if (L.climb) return free && climb(dt, mv); const sn = L.sneak; p.crouch = !!(sn && !sn.done && !r.sneak.tall && !r.sneak.hang) || free && !!hold.down || !!(L.go && L.go.crouch);
+    let o = L.go, stride = 0; if (o && mv && !o.firm) { o = L.go = null; p.pose = null; mark_(); }
+    if (o && free && !p.down) { o.t += dt; const d = o.x() - p.x; mv = 0; if (!o.on && Math.abs(d) > o.near && o.t < 6) { mv = Math.sign(d); stride = Math.min(o.v * dt, Math.abs(d) - o.near + .5); } else { if (!o.on) { if (o.face) p.dir = Math.sign(o.face.x - p.x) || p.dir; p.pose = o.pose; if (o.start) o.start(); if (L.go !== o) return; } o.on = (o.on || 0) + dt; if (o.on >= o.wait) { L.go = null; p.pose = null; mark_(); o.then(); if (L && L.pl === p) cameras(dt); return; } } }
+    if (p.act) { const a = p.act, was = a.t; a.t += dt; const hit = a.k === 'shotgun' ? .03 : .13; if (was < hit && a.t >= hit && !a.show) strike(a.k); if (p.act === a && a.t > (a.k === 'shotgun' ? .42 : .34)) { p.act = null; p.cd = a.k === 'shotgun' ? .3 : .06; } mv *= .25; }
     if (p.hurt > .8) mv = 0; if (Math.abs(p.vx) > 3) { p.x += p.vx * dt; p.vx *= Math.exp(-dt * 7); }
-    if (mv) { p.dir = mv; p.x += mv * (sn ? 40 : p.crouch ? 34 : 80) * dt; const w = p.walk; p.walk += dt * (sn || p.crouch ? 5 : 11); if (Math.floor(w / 3) !== Math.floor(p.walk / 3) && !p.crouch) Sound.play('tread'); } else p.walk = 0;
+    if (mv) { p.dir = mv; p.x += mv * (stride || (sn ? 40 : p.crouch ? 34 : 80) * dt); const w = p.walk; p.walk += dt * (sn || p.crouch ? 5 : stride ? 11 * Math.min(1.7, o.v / 90) : 11); if (Math.floor(w / 3) !== Math.floor(p.walk / 3) && !p.crouch) Sound.play('tread'); } else p.walk = 0;
     /* the flashlight's bright beam */
-    p.shine = free && hold.light && L.battery > 0 && !sn; L.battery = clamp(L.battery + (p.shine ? -dt / 1.6 : dt / 4), 0, 1); if (!L.battery) hold.light = false;
-    if (p.shine) for (const z of L.zs) { const a = (z.x - p.x) * p.dir; if (a > 0 && a < 130 && z.st !== 'dead' && z.st !== 'fall' && z.st !== 'sleep') { if (!z.stun) z.lit = 0; z.stun = Math.max(z.stun, 1.3); if (z.st !== 'hurt') z.st = 'walk'; z.lit = (z.lit || 0) + dt; if (z.lit > .55 && r.shine && free) return void take(find(r.shine)); } }
+    p.shine = free && (hold.light && L.battery > 0 && !sn || !!(o && o.on && o.light)); L.battery = clamp(L.battery + (p.shine ? -dt / 1.6 : dt / 4), 0, 1); if (!L.battery) hold.light = false;
+    if (p.shine) for (const z of L.zs) { const a = (z.x - p.x) * p.dir; if (a > 0 && a < 130 && z.st !== 'dead' && z.st !== 'fall' && z.st !== 'sleep') { if (!z.stun) z.lit = 0; z.stun = Math.max(z.stun, 1.3); if (z.st !== 'hurt') z.st = 'walk'; z.lit = (z.lit || 0) + dt; if (z.lit > .55 && r.shine && free && !L.go) return void take(find(r.shine)); } }
     foes(dt); if (L.pl !== p || mode === 'busy') return cameras(dt);
-    for (const c of L.cast) { c.t += dt; if (c.go !== undefined) { c.dir = Math.sign(c.go - c.x); if (Math.abs(c.go - c.x) > 2) c.x += c.dir * 46 * dt; c.walk = 1; } else if (c.roam) { c.walk = Math.sin(c.t * .5) > -.4; c.dir = Math.sin(c.t * .23) > -.3 ? 1 : -1; if (c.walk && free) c.x = clamp(c.x + c.dir * 16 * dt, 330, 520); } else if (c.n === 'wade' && free && !c.watch && L.id !== 'collapse') { const d = p.x - c.x; c.walk = Math.abs(d) > 34; if (c.walk) { c.dir = Math.sign(d); c.x += c.dir * 72 * dt; } } else c.walk = 0; }
+    for (const c of L.cast) { c.t += dt; if (c.go !== undefined) { c.dir = Math.sign(c.go - c.x); if (Math.abs(c.go - c.x) > 2) c.x += c.dir * 46 * dt; c.walk = 1; } else if (c.roam) { c.walk = Math.sin(c.t * .5) > -.4; c.dir = Math.sin(c.t * .23) > -.3 ? 1 : -1; if (L.go) c.walk = 0; if (c.walk && free) c.x = clamp(c.x + c.dir * 16 * dt, 330, 520); } else if (c.n === 'wade' && free && !r.talk && !c.watch && L.id !== 'collapse') { const d = p.x - c.x; c.walk = Math.abs(d) > 34; if (c.walk) { c.dir = Math.sign(d); c.x += c.dir * 72 * dt; } } else c.walk = 0; }
     if (free) {
-      if (L.wave) { const w = L.wave, v = r.waves; w.next -= dt; if (r.live) w.left -= dt; if (w.next <= 0 && L.zs.filter(z => z.st !== 'dead').length < 7) { w.next = v.sec / v.n * (r.live ? .85 : 1.1); const side = v.both && w.out++ % 3 === 1 ? 1 : -1, x = clamp(p.x + side * (view.w / 2 + 30), -40, L.w + 40); foe(Math.floor(Math.random() * 4), x); L.zs.at(-1).v *= v.v; if (v.v > 1.5) L.zs.at(-1).hp = 2; } if (L.kills >= v.n || r.live && w.left <= 0) return win(); }
-      else if (L.zs.length && (Story[S.node].game || r.win) && !sn && L.zs.every(z => z.st === 'dead')) return win(); else if (S.node === 'ambush' && L.zs.filter(z => z.st !== 'dead').length < 2) foe(1, view.w + cam.x + 30);
+      if (L.wave) { const w = L.wave, v = r.waves; w.next -= dt; if (r.live) w.left -= dt; if (w.next <= 0 && L.zs.filter(z => z.st !== 'dead').length < (L.calm ? 5 : 7)) { w.next = v.sec / v.n * (r.live ? .85 : 1.1); const side = v.both && w.out++ % 3 === 1 ? 1 : -1, x = clamp(p.x + side * (view.w / 2 + 30), -40, L.w + 40); foe(Math.floor(Math.random() * 4), x); L.zs.at(-1).v *= v.v; if (v.v > 1.5) L.zs.at(-1).hp = 2; } if (L.calm) w.left = v.sec; else if (L.kills >= v.n || r.live && w.left <= 0) return win(); }
+      else if (L.scrap) { if (L.scrap.z.st === 'dead') { const { go } = L.scrap; L.scrap = null; L.calm = true; store(); say(['It stops moving. You wait to be sure. You’re sure.'], ready, true); L.go = go; return; } } else if (!L.calm && L.zs.length && (Story[S.node].game || r.win) && !sn && L.zs.every(z => z.st === 'dead')) return win();
       if (sn) sneaking(dt, sn, mv, r); else {
-        if (L.menu && r.crouch && hold.down) { L.spy += dt; if (L.spy > .4) return void take(find(r.crouch)); } if (L.menu && L.t > 26 && !mem.relaxed) return outcome(Story[S.node].timer.to, 'Waited too long');
+        if (L.calm && !r.talk) { if (r.wake && p.x > r.wake) { L.loose = 1; act('They all wake up at once.'); } else if (mv && !L.block) { const z = L.zs.find(z => z.post && !z.passed && z.st === 'walk' && (z.x - p.x) * mv > 0 && Math.abs(z.x - p.x) < 46); if (z && !(o && Math.abs(o.x() - p.x) < Math.abs(z.x - p.x) - 8)) return meet(z); } }
+        if (L.menu && r.crouch && hold.down && !L.go) { L.spy += dt; if (L.spy > .4) return void take(find(r.crouch)); }
         const edge = p.x < 6 ? r.left : p.x > L.w - 6 ? r.right : null, c = edge && find(edge); if (p.x > L.w - 6 && r.dash) return win(); if (c && mv && take(c)) return; 
       }
     }
@@ -197,7 +259,7 @@
 
   /* ================================================================ drawing */
   const Z = z => z.st === 'dead' ? 8 : z.st === 'fall' ? 7 : z.st === 'hurt' || z.stun ? 6 : z.st === 'reach' ? 4 : z.st === 'bite' ? 5 : z.st === 'doze' ? 9 + (Math.floor(z.t * 1.6) & 1) : z.st === 'sleep' ? L.sneak && L.sneak.phase === 2 && !Story[S.node].game.human ? 0 : 9 + (Math.floor(z.t * 1.4) & 1) : Math.floor(z.t * (z.v > 40 ? 9 : 5)) % 4;
-  function me(p) { if (p.down) return p.down < .3 ? 17 : 18; if (p.hurt > .75) return 17; const a = p.act; if (a) return a.k === 'machete' ? a.t < .1 ? 12 : a.t < .2 ? 13 : 14 : a.k === 'shotgun' ? a.t < .16 ? 16 : 15 : a.t < .1 ? 10 : 11; if (p.crouch) return 8 + (Math.floor(p.walk) & 1); if (p.walk) return 2 + Math.floor(p.walk) % 6; if (arm === 'shotgun' && L.wave) return 15; const t = p.t % 3.4; return t > 3.25 ? 19 : Math.floor(p.t * 1.7) & 1; }
+  function me(p) { if (p.down) return p.down < .3 ? 17 : 18; if (p.hurt > .75) return 17; const a = p.act; if (a) return a.k === 'machete' ? a.t < .1 ? 12 : a.t < .2 ? 13 : 14 : a.k === 'shotgun' ? a.t < .16 ? 16 : 15 : a.t < .1 ? 10 : 11; if (p.pose) return p.pose === 'low' ? 8 : 11; if (p.crouch) return 8 + (Math.floor(p.walk) & 1); if (p.walk) return 2 + Math.floor(p.walk) % 6; if (arm === 'shotgun' && L.wave) return 15; const t = p.t % 3.4; return t > 3.25 ? 19 : Math.floor(p.t * 1.7) & 1; }
   const foot = (x, w) => box('rgba(12,6,20,.45)', x - w / 2, view.gy - 1, w, 2);
   function mark(x, y, k) { const c = k === 2 ? '#ff5a47' : '#ffd25e'; x = Math.round(x); box('#160f1c', x - 3, y - 1, 7, 13); box(c, x - 1, y + 1, 3, k === 2 ? 6 : 2); if (k === 2) box(c, x - 1, y + 8, 3, 2); else { box(c, x + 1, y + 1, 1, 4); box(c, x, y + 4, 1, 2); box(c, x, y + 8, 1, 2); } }
   function draw() {
@@ -222,12 +284,11 @@
     if (L.sneak) { const s = L.sneak, human = Story[S.node].game.human; if (s.phase) for (const c of human ? L.cast.filter(c => c.watch) : L.zs) if (s.phase === 2 || human || Math.floor(c.x) % 3) mark(X(c.x), G - 54, s.phase); if (s.heat > 0) { box('#160f1c', X(p.x) - 13, G - 52 + hang, 26, 5); box('#ff5a47', X(p.x) - 12, G - 51 + hang, 24 * Math.min(1, s.heat), 3); } const gx = X(q.sneak.goal), by_ = Math.round(Math.sin(L.t * 5) * 2); if (mode === 'free') arrow(gx + 8, G - 48 + by_); }
     if (L.wave && q.live) { const w = Math.min(140, view.w - 60), x = Math.round((view.w - w) / 2), y = Math.round(56 / view.css); box('#160f1c', x - 1, y - 1, w + 2, 6); box('#ff5a47', x, y, w * Math.max(0, 1 - Math.max(L.kills / q.waves.n, 1 - L.wave.left / q.waves.sec)), 4); }
     if (hold.light && L.battery < 1 || L.battery < .98 && !L.sneak) { box('#160f1c', X(p.x) - 9, G - 50, 18, 4); box('#ffe9a8', X(p.x) - 8, G - 49, 16 * L.battery, 2); }
-    if (mode === 'free' && !L.sneak && !q.live) { const by_ = Math.floor(L.t * 3) & 1; if (q.left && find(q.left)) arrowSide(6 + by_, G - 30, -1, x0 < 30); if (q.right && find(q.right)) arrowSide(view.w - 7 - by_, G - 30, 1, x0 > L.w - view.w - 30); for (const t of L.things) if (!t.off && !t.gone && (t.menu || t.spot && !S.found[S.node + ':' + t.spot] || t.pick && find(t.pick))) twinkle(X(t.x), G - Math.min(74, (t.y || 0) + (t.art ? Draw.size(t.art)[1] / 2 : t.menu ? 46 : 16)), t.x); }
+    if (mode === 'free' && L.calm && !L.block) for (const a of acts) if (a.secret) twinkle(X(a.thing.x), G - Math.min(74, (a.thing.y || 0) + (a.thing.art ? Draw.size(a.thing.art)[1] / 2 : 16)), a.thing.x);
   }
   const pics = {}, pic = n => pics[n] || (pics[n] = Object.assign(new Image(), { src: `art/${n}.png` }));
   const tail = Array.from({ length: 14 }, () => ({ x: rnd(0, 500), y: rnd(12, 70), s: rnd(.4, 1), p: rnd(0, 6) }));
   function arrow(x, y) { x = Math.round(x); y = Math.round(y); box('#160f1c', x - 4, y - 1, 9, 8); for (let i = 0; i < 4; i++) box('#7fe0a8', x - 3 + i, y + 1 + i, 7 - i * 2, 1); }
-  function arrowSide(x, y, d, on) { if (!on) return; for (let i = 0; i < 5; i++) { box('#160f1c', x - d * i - 1, y - i - 1, 3, i * 2 + 3); } for (let i = 0; i < 5; i++) box('#ffd25e', x - d * i, y - i, 1, i * 2 + 1); }
   function twinkle(x, y, k) { const f = Math.floor(L.t * 5 + k) % 9; if (f > 3) return; const s = [1, 2, 3, 1][f]; box('#fff6d0', x - s, y, s * 2 + 1, 1); box('#fff6d0', x, y - s, 1, s * 2 + 1); }
   function climbArt() {
     const c = L.climb, p = L.pl, G = view.gy, up = Math.round(c.y), mid = Math.round(view.w / 2) + Math.round(rnd(-cam.shake, cam.shake) / 2), my = Math.round(view.h * .56), Y = y => my + up - y; Draw.back('climb', 60, 300, Math.round(up * .8)); const g0 = Y(-26);
@@ -270,47 +331,61 @@
   /* ================================================================ title and endings */
   const gallery = () => el('ul', { className: 'ends' }, ...endings.map(k => { const n = Story[k], got = mem.ends[k]; return el('li', { className: got ? n.end : '' }, el('b', {}, got ? n.name : 'Not found yet'), n.hint); }));
   const list = o => o.map((c, i) => el('button', { className: 'choice', onclick: c.go }, el('kbd', {}, String(i + 1)), el('span', {}, c.t)));
-  function clear() { snuff(); Sound.static(null); lines = panel = null; bagOpen = false; hold = {}; for (const k of ['talk', 'bag', 'toast']) $(k).hidden = true; $('verbs').replaceChildren(); tip(null); }
+  function clear() { snuff(); Sound.static(null); lines = panel = null; bagOpen = false; hold = {}; for (const k of ['talk', 'bag', 'toast']) $(k).hidden = true; wipeList(); tip(null); }
   function ending(n) {
-    clear(); mode = 'end'; mem.ends[S.node] = 1; L = null; Draw.t = 0; wipe = 1; Sound.wild = false; Sound.play(n.end === 'death' ? 'death' : 'win'); hud(); store(); $('game').dataset.mode = 'end';
+    clear(); mode = 'end'; mem.ends[S.node] = 1; L = null; const nosy = Object.keys(R).flatMap(k => (R[k].things || []).filter(t => t.secret).map(t => k + ':' + t.spot)), got = nosy.filter(k => S.found[k]).length; Draw.t = 0; wipe = 1; Sound.wild = false; Sound.play(n.end === 'death' ? 'death' : 'win'); hud(); store(); $('game').dataset.mode = 'end';
     const i = mem.past.length - 1, back = j => { const p = mem.past[j]; mem.past.length = j; S = copy(p.s); L = null; arrive(); }; options = [...(i >= 0 ? [{ t: 'Go back one step', go: () => back(i) }] : []), { t: 'Wake up in the forest again', go: begin }];
-    $('over').hidden = false; $('over').className = n.end; $('over').replaceChildren(el('p', { className: 'kind' }, `${{ win: 'You survived', odd: 'You made it this far', death: 'You died' }[n.end]}, ${Core.clock(S.time)}`), el('h2', { tabIndex: -1 }, n.name), ...n.text(S).map(t => el('p', {}, t[0].toUpperCase() + t.slice(1))), ...list(options),
-      ...(mem.past.length ? [el('h3', {}, 'Go back to any moment'), el('ul', { className: 'trail' }, ...mem.past.map((p, j) => el('li', {}, el('button', { onclick: () => back(j) }, el('small', {}, Core.clock(p.s.time)), p.did))).reverse())] : []), el('h3', {}, `Endings found: ${count()} of ${endings.length}`), gallery()); $('over').scrollTop = 0; $('over').querySelector('h2').focus({ preventScroll: true });
+    $('over').hidden = false; $('over').className = n.end; $('over').replaceChildren(el('p', { className: 'kind' }, `${{ win: 'You survived', odd: 'You made it this far', death: 'You died' }[n.end]}, ${Core.clock(S.time)}`), el('h2', { tabIndex: -1 }, n.name), ...n.text(S).map(t => el('p', {}, t[0].toUpperCase() + t.slice(1))), el('p', { className: 'kind' }, `Hidden things found tonight: ${got} of ${nosy.length}`), ...list(options),
+      ...(mem.past.length ? [el('h3', {}, 'Your route'), el('p', {}, 'Tap a step to go back to it. The question marks are ways you’ve never tried.'), route(back)] : []), el('h3', {}, `Endings found: ${count()} of ${endings.length}`), gallery()); $('over').scrollTop = 0; $('over').querySelector('h2').focus({ preventScroll: true });
+  }
+  /* The night as a map: each place, what you did there, and a stub for every way you didn't go. */
+  function route(back) {
+    const out = []; mem.past.forEach((p, j) => {
+      const n = Story[p.s.node], first = !j || mem.past[j - 1].s.node !== p.s.node, missed = p.side || !n.choices ? [] : n.choices(p.s).filter(c => c.t !== p.did);
+      if (first) out.push(el('li', { className: 'place' }, el('small', {}, Core.clock(p.s.time)), n.title));
+      out.push(el('li', { className: p.side ? 'side' : 'way' }, el('button', { onclick: () => back(j) }, p.did)));
+      for (const c of missed) { const seen = mem.tried[p.s.node + '>' + c.t]; out.push(el('li', { className: 'stub' + (seen ? ' seen' : '') }, el('b', {}, seen ? '' : '?'), seen ? c.t : Core.missing(p.s, c).length ? 'Locked that time' : '')); }
+    }); return el('ul', { className: 'trail' }, ...out);
   }
   function begin() { Sound.start(); mem.past = []; S = Core.fresh(); L = null; arm = 'fists'; known = ['fists']; Core.enter(S, 'clearing', Story); arrive(); }
   function title() {
     const saved = S && !Story[S.node].end ? S : S ? null : mem.run; clear(); mode = 'title'; S = null; L = null; mem.run = saved || null; Sound.wild = false; hud(); $('game').dataset.mode = 'title';
     options = [...(saved ? [{ t: `Carry on from ${Core.clock(saved.time)}`, go() { Sound.start(); S = saved; arrive(); } }] : []), { t: saved ? 'Start a new night' : 'Wake up', go: begin }]; const calm = el('input', { type: 'checkbox', id: 'relaxed', checked: mem.relaxed, onchange() { mem.relaxed = calm.checked; const run = mem.run; store(); mem.run = run; } });
     $('over').hidden = false; $('over').className = 'start'; $('over').replaceChildren(el('h2', {}, 'Last truck out'), el('p', {}, 'You wake up in a forest at nine at night with a flashlight and no idea how you got there. The last truck leaves at six.'), ...list(options), el('label', { className: 'opt' }, calm, 'Relaxed mode: slower zombies, no timers'),
-      el('h3', {}, 'Controls'), touch.matches ? el('p', {}, 'Arrows to walk and crouch. Fist to hit, lamp to dazzle. Tap a label to use what’s in front of you.') : el('dl', {}, ...[['Walk', 'Arrow keys or A D'], ['Crouch', 'Down or S'], ['Use, talk, next', 'E, Space or Enter'], ['Attack', 'X or J'], ['Dazzle with your light', 'Hold C or L'], ['Switch weapon', 'Q'], ['Pockets', 'I']].flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])), el('h3', {}, `Endings found: ${count()} of ${endings.length}`), gallery()); $('over').scrollTop = 0;
+      el('h3', {}, 'Controls'), el('p', {}, touch.matches ? 'Tap a choice, or the number floating over it, and you’ll go and do it. Tap the ground to walk. When it comes to a fight or a tight spot, buttons appear and it’s up to you.' : 'Pick a choice by number or click it, and you’ll go and do it. In a fight or a tight spot, it’s up to you.'), el('p', {}, 'Not everything is on the list. Look for things that sparkle.'), touch.matches ? '' : el('dl', {}, ...[['Walk', 'Arrow keys or A D'], ['Crouch', 'Down or S'], ['Choose', '1 to 9, or click'], ['Next, use what’s near', 'E, Space or Enter'], ['Attack', 'X or J'], ['Dazzle with your light', 'Hold C or L'], ['Switch weapon', 'Q'], ['Pockets', 'I']].flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])), el('h3', {}, `Endings found: ${count()} of ${endings.length}`), gallery()); $('over').scrollTop = 0;
   }
 
   /* ================================================================ input */
   const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down', KeyC: 'light', KeyL: 'light' }, USE = ['KeyE', 'Space', 'Enter', 'ArrowUp', 'KeyW'];
-  function use() { Sound.start(); if (mode === 'talk') return advance(); if (mode === 'free' && tipNow) { const t = tipNow; tip(null); t.go(); } }
+  function use() { Sound.start(); if (mode === 'talk') return advance(); if (mode !== 'free' || !L) return; if (lines && lines.n < lines.full.length) return advance(); if (performance.now() - menuAt < 500) return; const t = near(); if (t) pick(t.a); }
   function swap() { if (!S || mode !== 'free') return; const a = arms(); arm = a[(a.indexOf(arm) + 1) % a.length]; Sound.play('click'); hud(); }
   addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code; if (e.target.type === 'text') { if (k === 'Enter') { const b = $('menu').querySelector('button'); if (b) b.click(); } return; } if (e.target.type === 'range' && /Arrow/.test(k)) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.code; if (e.target.type === 'text') { if (k === 'Enter') { const b = $('choices').querySelector('button'); if (b) b.click(); } return; } if (e.target.type === 'range' && /Arrow/.test(k)) return;
     if (panel && panel.key && /\d$/.test(k)) { panel.key(k.at(-1)); return; } if (bagOpen) { if (k === 'KeyI' || k === 'Escape') { bagOpen = false; bag(); } return; } if (k === 'Escape' && S && mode !== 'title') return title(); if (k === 'KeyI' && mode === 'free') { bagOpen = true; hold = {}; return bag(); }
-    if (/^Digit[1-9]$/.test(k) && !e.repeat) { const c = mode === 'free' ? $('verbs').children[k.at(-1) - 1] : null; if (c) return c.click(); const o = options[k.at(-1) - 1]; if (o && (mode === 'title' || mode === 'end')) return o.go(); const b = mode === 'menu' && $('menu').querySelectorAll('button')[k.at(-1) - 1]; if (b && !b.disabled) b.click(); return; }
-    if (mode === 'menu' && (k === 'ArrowDown' || k === 'ArrowUp')) { e.preventDefault(); const b = [...$('menu').querySelectorAll('button:not(:disabled)')], i = b.indexOf(document.activeElement); b[(i + (k === 'ArrowDown' ? 1 : -1) + b.length) % b.length].focus(); return; } if (mode === 'menu' && k === 'KeyE' && !e.repeat && document.activeElement.matches('.choice')) return document.activeElement.click();
+    if (/^Digit[1-9]$/.test(k) && !e.repeat) { const c = mode === 'free' && acts.find(a => a.k === +k.at(-1)); if (c) return pick(c); const o = options[k.at(-1) - 1]; if (o && (mode === 'title' || mode === 'end')) return o.go(); return; }
     if (mode === 'talk' || mode === 'free') { if (USE.includes(k)) { if (e.target.closest && e.target.closest('button') && k !== 'KeyE' && k !== 'ArrowUp' && mode === 'free') return; e.preventDefault(); if (!e.repeat) use(); return; } if (mode === 'free' && !e.repeat && (k === 'KeyX' || k === 'KeyJ')) return swing(); if (!e.repeat && k === 'KeyQ') return swap(); if (KEYS[k]) { e.preventDefault(); if (!e.repeat || KEYS[k] !== 'light') hold[KEYS[k]] = true; } }
   });
   addEventListener('keyup', e => { if (KEYS[e.code]) hold[KEYS[e.code]] = false; }); addEventListener('blur', () => { hold = {}; });
   $('pad').querySelectorAll('button').forEach(b => { const k = b.dataset.k, on = v => { if (k === 'hit') { if (v) { if (mode === 'talk') advance(); else swing(); } } else hold[k] = v; b.classList.toggle('down', v); }; b.addEventListener('pointerdown', e => { e.preventDefault(); Sound.start(); on(true); try { b.setPointerCapture(e.pointerId); } catch (x) { /* already gone */ } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => on(false)); b.addEventListener('contextmenu', e => e.preventDefault()); });
-  $('tip').addEventListener('click', use); $('talk').addEventListener('click', e => { if (mode === 'talk' && !e.target.closest('button')) use(); }); $('scene').addEventListener('click', () => { if (mode === 'talk') use(); });
+  $('tip').addEventListener('click', use); $('talk').addEventListener('click', e => { if ((mode === 'talk' || lines && lines.last) && !e.target.closest('button')) advance(); });
+  /* Tapping the scene: a thing does its choice, bare ground walks there. */
+  $('scene').addEventListener('click', e => {
+    if (mode === 'talk') return use(); if (mode !== 'free' || !L || !L.calm || L.block || L.rule.talk || L.go && L.go.firm) return; const x = e.offsetX / view.css + cam.x, up = view.gy - e.offsetY / view.css;
+    const a = acts.filter(a => a.thing && !a.need.length && Math.abs(a.thing.x - x) < 20 && up > -14 && up < a.y + 6).sort((a, b) => Math.abs(a.thing.x - x) - Math.abs(b.thing.x - x) || !!b.look - !!a.look)[0]; if (a) return pick(a);
+    const to = clamp(x, 14, L.w - 14); L.go = { x: () => to, near: 3, wait: 0, t: 0, v: clamp(Math.abs(to - L.pl.x) / 1.5, 80, 200), then() {} }; mark_();
+  });
   $('arm').addEventListener('click', e => { swap(); e.currentTarget.blur(); }); $('open').addEventListener('click', () => { if (mode !== 'free') return; bagOpen = !bagOpen; hold = {}; bag(); }); $('quit').addEventListener('click', title);
   const muted = () => { $('mute').textContent = mem.mute ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', String(mem.mute)); Sound.mute(mem.mute); }; $('mute').addEventListener('click', e => { mem.mute = !mem.mute; muted(); store(); e.currentTarget.blur(); });
 
   /* ================================================================ the loop */
-  const fit = () => Draw.resize(mode === 'title' || mode === 'end' ? innerWidth <= 720 ? innerHeight * .54 : 0 : touch.matches ? 150 : 0); let fitted = '';
+  const fit = () => Draw.resize(mode === 'title' || mode === 'end' ? innerWidth <= 720 ? innerHeight * .54 : 0 : innerWidth <= 720 && innerHeight > innerWidth ? Math.max(170, innerHeight * .37) : touch.matches ? 150 : 130); let fitted = '';
   function frame(now) {
     requestAnimationFrame(frame); let dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (document.hidden) return; const k = [innerWidth, innerHeight, mode === 'title' || mode === 'end', touch.matches].join(); if (k !== fitted) { fitted = k; fit(); }
-    $('game').dataset.mode = mode; Draw.t += dt; if (lines) type(dt); if (toastAt && now > toastAt) { $('toast').hidden = true; toastAt = 0; } if (fuse && !bagOpen) { fuse.left -= dt; $('fuse').hidden = false; $('fuse').firstElementChild.style.width = Math.max(0, fuse.left / fuse.sec * 100) + '%'; if (fuse.left <= 0) { const f = fuse.end; snuff(); f(); } } if (panel) panel(dt);
-    if (stop > 0) { stop -= dt; } else if (L && !bagOpen) { step(dt); } if (L && mode === 'free' && !bagOpen) tip(near()); else if (tipNow) tip(null); draw();
+    $('game').dataset.mode = mode; $('game').dataset.play = L && mode === 'free' && !L.calm ? 'act' : ''; Draw.t += dt; if (lines) type(dt); if (toastAt && now > toastAt) { $('toast').hidden = true; toastAt = 0; } if (fuse && !bagOpen && L && !(lines && lines.n < lines.full.length)) { L.left = fuse.left -= dt; $('fuse').hidden = false; $('fuse').firstElementChild.style.width = Math.max(0, fuse.left / fuse.sec * 100) + '%'; if (fuse.left <= 0) { const f = fuse.end; snuff(); f(); } } if (panel) panel(dt);
+    if (stop > 0) { stop -= dt; } else if (L && !bagOpen) { step(dt); } if (L && mode === 'free' && !bagOpen) { const t = near(); tip(t && t.a.secret ? t : null); tags(); } else if (tipNow) tip(null); draw();
     if (wipe > 0) { wipe -= dt * 2.6; const n = 10, s = Math.ceil(view.w / 16); for (let y = 0; y < view.h; y += s) for (let x = 0; x < view.w; x += s) if ((x / s * 7 + y / s * 11) % n / n < wipe) box('#0b0812', x, y, s, s); }
   }
   muted(); Draw.ready.then(() => { title(); requestAnimationFrame(frame); $('game').classList.add('up'); });
   window.claude?.hot?.snapshot?.(() => ({ run: S && !Story[S.node].end ? S : null, past: mem.past })); window.claude?.hot?.ready?.(d => { if (d && d.run) { mem.run = d.run; mem.past = d.past || []; if (mode === 'title') title(); } });
-  window.__game = { get S() { return S; }, get L() { return L; }, get mode() { return mode; }, get arm() { return arm; }, set arm(v) { arm = v; hud(); }, hold: k => { hold = k; }, use, swing, advance, set(node, patch = {}) { S = Object.assign(Core.fresh(), patch); mem.past = []; L = null; Core.enter(S, node, Story); arrive(); } };
+  window.__game = { get S() { return S; }, get L() { return L; }, get mode() { return mode; }, get acts() { return acts; }, pick, get arm() { return arm; }, set arm(v) { arm = v; hud(); }, hold: k => { hold = k; }, use, swing, advance, set(node, patch = {}) { S = Object.assign(Core.fresh(), patch); mem.past = []; L = null; Core.enter(S, node, Story); arrive(); } };
 }
